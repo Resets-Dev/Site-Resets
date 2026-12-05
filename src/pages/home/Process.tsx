@@ -34,13 +34,16 @@ export function Process() {
         </div>
         <ol className="home-process__steps">
           {steps.map(([title, description], index) => (
-            <li key={title}>
-              <span className="home-process__number" aria-hidden="true">
-                0{index + 1}
-              </span>
-              <div>
-                <h3>{title}</h3>
-                <p>{description}</p>
+            <li key={title} className="home-process__item">
+              <span className="home-process__node" aria-hidden="true" />
+              <div className="home-process__card">
+                <span className="home-process__number" aria-hidden="true">
+                  0{index + 1}
+                </span>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
               </div>
             </li>
           ))}

@@ -14,6 +14,13 @@ const summaries = {
     'Câmera, alarme e controle de acesso instalados certo, pra você confiar que funciona quando precisar.',
 };
 
+const tags = {
+  sistemas: 'Web & Software',
+  manutencao: 'Hardware & PCs',
+  redes: 'Conectividade',
+  seguranca: 'Monitoramento',
+};
+
 export function Services() {
   return (
     <section
@@ -23,9 +30,12 @@ export function Services() {
     >
       <div className="ds-container">
         <div className="home-intro ds-grid">
-          <h2 className="ds-heading" id="services-title">
-            O que fazemos.
-          </h2>
+          <div>
+            <p className="ds-kicker home-kicker">Nossas soluções</p>
+            <h2 className="ds-heading" id="services-title">
+              O que fazemos.
+            </h2>
+          </div>
           <p className="ds-copy">
             Não vendemos pacotes fechados. Primeiro escutamos o que sua empresa
             precisa, depois montamos a solução certa, seja um sistema, uma rede
@@ -33,17 +43,34 @@ export function Services() {
           </p>
         </div>
         <ul className="home-service-list">
-          {serviceKeys.map((key) => {
+          {serviceKeys.map((key, index) => {
             const service = services[key];
             const content = (
               <>
-                <span className="home-service-link__icon">
-                  <ServiceIcon service={key} size={28} />
+                <span
+                  className={`home-service-card__motif home-service-card__motif--${key}`}
+                  aria-hidden="true"
+                />
+                <span className="home-service-card__head">
+                  <span className="home-service-link__icon">
+                    <ServiceIcon service={key} size={26} />
+                  </span>
+                  <span className="home-service-card__meta">
+                    <span className="home-service-card__tag">{tags[key]}</span>
+                    <span className="home-service-card__index" aria-hidden="true">
+                      0{index + 1}
+                    </span>
+                  </span>
                 </span>
-                <h3>{service.name}</h3>
-                <p>{summaries[key]}</p>
-                <span className="home-service-link__arrow" aria-hidden="true">
-                  ↗
+                <span className="home-service-card__body">
+                  <h3>{service.name}</h3>
+                  <p>{summaries[key]}</p>
+                </span>
+                <span className="home-service-card__foot">
+                  <span>Explorar serviço</span>
+                  <span className="home-service-link__arrow" aria-hidden="true">
+                    ↗
+                  </span>
                 </span>
               </>
             );
@@ -52,8 +79,12 @@ export function Services() {
                 {content}
               </GciService>
             ) : (
-              <li key={key}>
-                <Link to={service.path} className="home-service-link">
+              <li key={key} className="home-service-item">
+                <Link
+                  to={service.path}
+                  className="home-service-link"
+                  data-service={key}
+                >
                   {content}
                 </Link>
               </li>

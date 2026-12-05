@@ -141,32 +141,81 @@ export function useHomeMotion(
           });
 
           for (const title of select(
-            '.home-intro h2, .home-about h2, .home-process h2, .home-contact h2',
+            '.home-intro h2, .home-about h2, .home-process h2, .home-benefits h2, .home-contact h2',
           )) {
             gsap.from(
               title,
               scrollCue(title, {
-                y: 12,
-                clipPath: 'inset(0 0 24% 0)',
-                opacity: 0.64,
-                duration: 0.64,
+                y: 16,
+                clipPath: 'inset(0 0 22% 0)',
+                opacity: 0.55,
+                duration: 0.65,
               }),
             );
           }
-          for (const row of select('.home-service-link')) {
-            gsap.from(
-              row,
-              scrollCue(row, { '--row-line': 0.12, duration: 0.65 }),
-            );
-            gsap.from(
-              row.querySelector('.home-service-link__icon'),
-              scrollCue(row, { x: -10, opacity: 0.45, duration: 0.54 }),
-            );
+
+          const serviceCards = select('.home-service-item');
+          if (serviceCards.length) {
+            gsap.from(serviceCards, {
+              y: 28,
+              opacity: 0,
+              duration: 0.68,
+              stagger: 0.09,
+              ease: 'power3.out',
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: '.home-service-list',
+                start: 'top 84%',
+                once: true,
+              },
+            });
           }
-          for (const title of select('.home-benefits article h3')) {
+
+          const aboutPillars = select('.home-about__pillar');
+          if (aboutPillars.length) {
+            gsap.from(aboutPillars, {
+              y: 18,
+              opacity: 0,
+              duration: 0.55,
+              stagger: 0.08,
+              ease: 'power2.out',
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: '.home-about__pillars',
+                start: 'top 86%',
+                once: true,
+              },
+            });
+          }
+
+          const benefitCards = select('.home-benefits__grid article');
+          if (benefitCards.length) {
+            gsap.from(benefitCards, {
+              y: 24,
+              opacity: 0,
+              duration: 0.64,
+              stagger: 0.1,
+              ease: 'power3.out',
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: '.home-benefits__grid',
+                start: 'top 84%',
+                once: true,
+              },
+            });
+          }
+
+          const contactStage = root.querySelector<HTMLElement>(
+            '.home-contact__stage',
+          );
+          if (contactStage) {
             gsap.from(
-              title,
-              scrollCue(title, { x: -10, opacity: 0.6, duration: 0.5 }),
+              contactStage,
+              scrollCue(contactStage, {
+                y: 26,
+                opacity: 0,
+                duration: 0.72,
+              }),
             );
           }
 
@@ -180,33 +229,29 @@ export function useHomeMotion(
                 ease: 'none',
                 scrollTrigger: {
                   trigger: steps,
-                  start: 'top 85%',
-                  end: 'bottom 62%',
+                  start: 'top 80%',
+                  end: 'bottom 60%',
                   scrub: true,
                 },
               },
             );
           }
 
-          for (const section of select('.home-about, .home-contact')) {
-            const color = getComputedStyle(section).backgroundColor;
-            const canvas = getComputedStyle(root)
-              .getPropertyValue('--color-canvas')
-              .trim();
-            gsap.fromTo(
-              section,
-              { backgroundColor: canvas },
-              {
-                backgroundColor: color,
-                ease: 'none',
-                scrollTrigger: {
-                  trigger: section,
-                  start: 'top bottom',
-                  end: 'top 45%',
-                  scrub: true,
-                },
-              },
+          for (const item of select('.home-process__item')) {
+            gsap.from(
+              item.querySelector('.home-process__card'),
+              scrollCue(item, {
+                y: 20,
+                opacity: 0,
+                duration: 0.6,
+              }),
             );
+            ScrollTrigger.create({
+              trigger: item,
+              start: 'top 72%',
+              onEnter: () => item.classList.add('is-reached'),
+              onLeaveBack: () => item.classList.remove('is-reached'),
+            });
           }
 
           return () => {
@@ -307,8 +352,51 @@ export function useHomeMotion(
             };
           });
 
+          // Interactive 3D tilt + specular spotlight for service glass cards
+          const cards = [
+            ...root.querySelectorAll<HTMLElement>('.home-service-link'),
+          ];
+          const cleanCards = cards.map((card) => {
+            function onMove(event: PointerEvent) {
+              if (event.pointerType !== 'mouse') return;
+              const rect = card.getBoundingClientRect();
+              const px = (event.clientX - rect.left) / rect.width;
+              const py = (event.clientY - rect.top) / rect.height;
+              const rx = (0.5 - py) * 7;
+              const ry = (px - 0.5) * 8;
+              card.style.setProperty('--card-x', `${(px * 100).toFixed(1)}%`);
+              card.style.setProperty('--card-y', `${(py * 100).toFixed(1)}%`);
+              card.style.setProperty('--card-rx', `${rx.toFixed(2)}deg`);
+              card.style.setProperty('--card-ry', `${ry.toFixed(2)}deg`);
+            }
+            function onLeave() {
+              card.style.setProperty('--card-rx', '0deg');
+              card.style.setProperty('--card-ry', '0deg');
+            }
+            card.addEventListener('pointermove', onMove, { passive: true });
+            card.addEventListener('pointerleave', onLeave);
+            return () => {
+              card.removeEventListener('pointermove', onMove);
+              card.removeEventListener('pointerleave', onLeave);
+            };
+          });
+
+          // Subtle ambient pointer spotlight on Hero
+          const hero = root.querySelector<HTMLElement>('#home');
+          function onHeroMove(event: PointerEvent) {
+            if (!hero || event.pointerType !== 'mouse') return;
+            const rect = hero.getBoundingClientRect();
+            const mx = ((event.clientX - rect.left) / rect.width) * 100;
+            const my = ((event.clientY - rect.top) / rect.height) * 100;
+            hero.style.setProperty('--hero-mx', `${mx.toFixed(1)}%`);
+            hero.style.setProperty('--hero-my', `${my.toFixed(1)}%`);
+          }
+          hero?.addEventListener('pointermove', onHeroMove, { passive: true });
+
           return () => {
             clean.forEach((dispose) => dispose());
+            cleanCards.forEach((dispose) => dispose());
+            hero?.removeEventListener('pointermove', onHeroMove);
             gsap.ticker.remove(tick);
             lenis.off('scroll', ScrollTrigger.update);
             unregister();

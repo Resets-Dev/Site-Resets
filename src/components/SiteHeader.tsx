@@ -44,13 +44,17 @@ export function SiteHeader({
   pathname: string;
 }) {
   const isHome = variant === 'home';
-  const { menu, toggle, ready, open, setOpen, scrolled, active } =
+  const { menu, toggle, progress, ready, open, setOpen, scrolled, active } =
     useSiteHeader(isHome, pathname);
   const close = () => setOpen(false);
 
   return (
     <header
-      className={[ready && 'menu-ready', scrolled && 'is-scrolled']
+      className={[
+        ready && 'menu-ready',
+        scrolled && 'is-scrolled',
+        open && 'is-open',
+      ]
         .filter(Boolean)
         .join(' ')}
     >
@@ -62,7 +66,7 @@ export function SiteHeader({
           aria-label="Resets, início"
         >
           <BrandMark className="mark" />
-          RESETS
+          <span>RESETS</span>
         </HeaderLink>
         <nav
           className={open ? 'menu open' : 'menu'}
@@ -91,7 +95,9 @@ export function SiteHeader({
                 {contactLink && (
                   <>
                     {' '}
-                    <span aria-hidden="true">↗</span>
+                    <span className="nav-contact__arrow" aria-hidden="true">
+                      ↗
+                    </span>
                   </>
                 )}
               </HeaderLink>
@@ -108,23 +114,25 @@ export function SiteHeader({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {variant === 'quote' ? (
-            '☰'
-          ) : (
-            <svg
-              viewBox="0 0 24 24"
-              width={isHome ? 28 : 18}
-              height={isHome ? 28 : 18}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={isHome ? 1.6 : 2}
-              aria-hidden="true"
-            >
+          <svg
+            viewBox="0 0 24 24"
+            width={22}
+            height={22}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            {open ? (
+              <path d="M6 6l12 12M18 6L6 18" />
+            ) : (
               <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          )}
+            )}
+          </svg>
         </button>
       </div>
+      <span className="scroll-progress" ref={progress} aria-hidden="true" />
     </header>
   );
 }

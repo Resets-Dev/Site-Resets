@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { contact, homePath } from '../config/site';
+import { contact, homePath, quotePath } from '../config/site';
 import { emailUrl, whatsappUrl } from '../services/contact';
 import { BrandMark } from './BrandMark';
+
+const navLinks = [
+  { to: `${homePath}#servicos`, label: 'Serviços' },
+  { to: `${homePath}#sobre`, label: 'Sobre nós' },
+  { to: `${homePath}#processo`, label: 'Como funciona' },
+  { to: quotePath, label: 'Orçamento' },
+];
 
 const links = [
   {
@@ -45,21 +52,32 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
   useEffect(() => setYear(new Date().getFullYear()), []);
 
   return (
-    <footer>
+    <footer className="site-footer">
       <div className={compact ? 'wrap footer-bottom' : 'wrap'}>
         {!compact && (
           <div className="footer-grid">
-            <div>
+            <div className="footer-identity">
               <Link to={homePath} className="footer-brand">
                 <BrandMark className="mark" />
                 RESETS
               </Link>
-              <p className="mt-[.8rem] mb-0 max-w-[32ch]">
+              <p className="footer-tagline">
                 Tecnologia que conecta e transforma, feita por gente daqui de
                 Manaus.
               </p>
             </div>
+            <nav className="footer-nav" aria-label="Navegação do rodapé">
+              <p className="footer-col-title">Navegação</p>
+              <ul>
+                {navLinks.map(({ to, label }) => (
+                  <li key={to}>
+                    <Link to={to}>{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
             <div className="footer-contact">
+              <p className="footer-col-title">Contato</p>
               {links.map(({ href, label, icon, external }) => (
                 <a
                   key={href}
@@ -90,7 +108,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             </span>{' '}
             Resets Informática
           </span>
-          <span>Manaus, AM</span>
+          <span className="footer-location">Manaus, AM · Brasil</span>
         </div>
       </div>
     </footer>

@@ -45,22 +45,37 @@
 .home-service-feature {
   position: relative;
 }
-.home-service-feature .home-service-link {
-  padding-inline-end: 5.9rem;
-}
 .home-service-feature .showcase-launcher {
   position: absolute;
-  inset: calc(var(--service-center, 50%)) 0 auto auto;
-  translate: 0 calc(-50% + var(--showcase-offset, 6px));
-  scale: var(--showcase-scale, 0.92);
-  opacity: var(--showcase-opacity, 0);
-  visibility: var(--showcase-visibility, hidden);
-  pointer-events: var(--showcase-events, none);
+  inset: auto 1.25rem 3.85rem auto;
+  z-index: 3;
+  inline-size: 3.6rem;
+  block-size: 3.6rem;
+  margin: 0;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-blue-light) 35%, transparent);
+  background: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-white) 14%, transparent),
+    0 12px 26px -10px #000010cc;
+  translate: 0 var(--showcase-offset, 4px);
+  scale: var(--showcase-scale, 0.96);
+  opacity: var(--showcase-opacity, 0.92);
+  visibility: visible;
+  pointer-events: auto;
   transition:
     opacity var(--duration-standard) var(--ease-standard),
     translate var(--duration-standard) var(--ease-standard),
     scale var(--duration-standard) var(--ease-standard),
-    visibility 0s var(--showcase-delay, var(--duration-standard));
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+.home-service-feature .showcase-launcher:hover,
+.home-service-feature .showcase-launcher:focus-visible {
+  border-color: var(--color-blue-light);
+  background: color-mix(in srgb, var(--color-panel) 75%, transparent);
 }
 .home-service-feature:is(
   :focus-within,
@@ -68,33 +83,25 @@
   :has(.showcase-launcher[aria-expanded='true'])
 ) {
   --showcase-opacity: 1;
-  --showcase-visibility: visible;
-  --showcase-events: auto;
   --showcase-offset: 0px;
   --showcase-scale: 1;
-  --showcase-delay: 0s;
   --showcase-play: running;
 }
-.home-service-feature[data-touch-revealed] {
-  --service-center: calc((100% - var(--touch-hint-height, 2.3rem)) / 2);
-}
 .home-service-feature .showcase-touch-hint {
-  min-block-size: 2.3rem;
-  padding: 0.25rem 0.4rem 0.45rem;
-  line-height: 1.2;
+  margin: 0.6rem 0 0;
+  padding: 0 0.25rem;
+  line-height: 1.35;
 }
 .home-service-feature .showcase-wait {
   position: absolute;
-  inset: auto 0.5rem 0 auto;
+  inset: auto 1.25rem 0.9rem auto;
+  z-index: 4;
 }
 @media (hover: hover) {
   .home-service-feature:hover {
     --showcase-opacity: 1;
-    --showcase-visibility: visible;
-    --showcase-events: auto;
     --showcase-offset: 0px;
     --showcase-scale: 1;
-    --showcase-delay: 0s;
     --showcase-play: running;
   }
 }
@@ -110,17 +117,15 @@
   }
 }
 @media (max-width: 420px) {
-  .home-service-feature .home-service-link {
-    padding-inline-end: 3.7rem;
-  }
   .home-service-feature .showcase-launcher {
-    inline-size: 3.25rem;
-    margin-inline: 0;
+    inset: auto 1rem 3.55rem auto;
+    inline-size: 3.15rem;
+    block-size: 3.15rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-service-feature .showcase-launcher {
-    translate: 0 -50%;
+    translate: 0;
     scale: 1;
   }
   .showcase-launcher:hover .showcase-launcher__icon {

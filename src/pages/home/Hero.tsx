@@ -5,11 +5,18 @@ import { quotePath } from '../../config/site';
 export function Hero() {
   return (
     <section className="home-hero" id="home" aria-labelledby="hero-title">
-      <div className="ds-container">
+      <div className="home-hero__atmosphere" aria-hidden="true">
+        <div className="home-hero__orb home-hero__orb--primary" />
+        <div className="home-hero__orb home-hero__orb--secondary" />
+        <div className="home-hero__grid-floor" />
+        <div className="home-hero__spotlight" />
+      </div>
+      <div className="ds-container home-hero__inner">
         <div className="home-hero__stage">
           <HeroArtwork />
           <div className="home-hero__copy">
-            <p className="ds-kicker home-kicker">
+            <p className="ds-kicker home-kicker home-hero__pill">
+              <span className="home-hero__pill-dot" aria-hidden="true" />
               Resets Informática · Manaus, AM
             </p>
             <h1 id="hero-title">
@@ -21,10 +28,10 @@ export function Hero() {
               verdade.
             </p>
             <div className="home-actions">
-              <Link to={quotePath} className="btn btn-primary">
+              <Link to={quotePath} className="btn btn-primary btn-glow">
                 Montar meu pedido <span aria-hidden="true">↗</span>
               </Link>
-              <a href="#servicos" className="btn btn-text">
+              <a href="#servicos" className="btn btn-glass">
                 Ver serviços <span aria-hidden="true">↓</span>
               </a>
             </div>

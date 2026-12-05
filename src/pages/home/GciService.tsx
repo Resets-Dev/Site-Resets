@@ -42,12 +42,13 @@ export function GciService({
   return (
     <li
       ref={row}
-      className="home-service-feature"
+      className="home-service-item home-service-feature"
       data-touch-revealed={revealed || undefined}
     >
       <Link
         to={url}
         className="home-service-link"
+        data-service="sistemas"
         onPointerDown={(event) => {
           touch.current = event.pointerType === 'touch';
         }}
@@ -68,8 +69,7 @@ export function GciService({
       <ShowcaseLauncher product={gci} />
       {revealed && (
         <p className="showcase-touch-hint" role="status">
-          Toque no GCI para abrir a demo ou na linha novamente para ver o
-          serviço.
+          Toque no GCI para abrir a demo ou no card novamente para ver o serviço.
         </p>
       )}
     </li>

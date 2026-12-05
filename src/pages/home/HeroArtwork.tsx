@@ -9,6 +9,10 @@ export function HeroArtwork() {
   return (
     <ResetGeometry ref={frame} className="home-hero__geometry">
       <div ref={layer} className="home-hero__scene" />
+      <div className="home-hero__stage-badge" aria-hidden="true">
+        <span className="home-hero__stage-pulse" />
+        <span>Sistemas · Redes · Hardware · Segurança</span>
+      </div>
     </ResetGeometry>
   );
 }

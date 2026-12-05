@@ -86,6 +86,11 @@ nav.menu .nav-contact{border:1px solid var(--line);border-radius:7px;padding:10p
 .floating-contact:hover,.floating-contact:focus-visible{transform:translateY(-3px)}
 .floating-contact.is-hidden{visibility:hidden;pointer-events:none}
 footer{background:var(--color-canvas);font-size:.875rem;padding-bottom:90px}
+.footer-tagline{margin:.8rem 0 0;max-width:32ch}
+.footer-col-title{margin:0 0 .75rem;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-bright)}
+.footer-nav ul{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+.footer-nav a{color:var(--text-dim);transition:color .2s}
+.footer-nav a:hover{color:var(--color-white)}
 .page-hero{background:radial-gradient(ellipse at 85% 0,color-mix(in srgb, var(--color-action) 4%, transparent),transparent 65%),var(--color-panel)}
 .page-hero h1{font-family:var(--font-display);text-transform:uppercase;letter-spacing:-.02em;font-weight:400}
 .diff-card p,.steps p,.faq-item p{font-size:1rem}
