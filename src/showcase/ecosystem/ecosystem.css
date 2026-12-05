@@ -1,0 +1,565 @@
+/* ============================================================
+   RESETS — AMBIENTE INTERATIVO 3D DE SISTEMAS & WEB
+   ============================================================ */
+
+.eco-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  perspective: 1400px;
+  color: var(--color-white);
+  isolation: isolate;
+}
+
+.eco-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--color-panel) 44%, #000020ee) 0%,
+      rgba(0, 0, 32, 0.92) 55%,
+      rgba(9, 8, 8, 0.96) 100%
+    );
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+.eco-backdrop__glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(92px);
+}
+
+.eco-backdrop__glow--core {
+  width: clamp(22rem, 44vw, 38rem);
+  height: clamp(22rem, 44vw, 38rem);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-panel) 78%, transparent) 0%,
+    transparent 70%
+  );
+  opacity: 0.72;
+}
+
+.eco-backdrop__glow--gci {
+  width: clamp(14rem, 26vw, 24rem);
+  height: clamp(14rem, 26vw, 24rem);
+  left: 22%;
+  top: 24%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    rgba(229, 184, 75, 0.16) 0%,
+    transparent 68%
+  );
+  opacity: 0.85;
+}
+
+.eco-backdrop__webgl {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms var(--ease-standard);
+}
+
+.eco-backdrop__webgl.is-ready {
+  opacity: 1;
+}
+
+.eco-backdrop__webgl canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Top minimalist spatial controls */
+.eco-hud {
+  position: fixed;
+  inset: clamp(1rem, 3vw, 1.75rem) clamp(1rem, 4vw, 2.5rem) auto;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: none;
+}
+
+.eco-hud__context {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-blue-light) 26%, transparent);
+  background: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.eco-hud__dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--color-blue-light);
+  box-shadow: 0 0 10px var(--color-blue-light);
+}
+
+.eco-close {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.9rem 0.45rem 1.05rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-white) 18%, transparent);
+  background: color-mix(in srgb, var(--color-panel) 48%, var(--color-canvas));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--color-white);
+  font: 600 0.85rem / 1 var(--font-body);
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-white) 16%, transparent);
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast),
+    transform var(--duration-fast);
+}
+
+.eco-close:hover,
+.eco-close:focus-visible {
+  background: color-mix(in srgb, var(--color-action) 85%, transparent);
+  border-color: var(--color-blue-light);
+  transform: translateY(-1px);
+}
+
+.eco-close:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 4px;
+}
+
+.eco-close__key {
+  padding: 0.22rem 0.45rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--color-white) 18%, transparent);
+  background: color-mix(in srgb, var(--color-canvas) 62%, transparent);
+  color: var(--color-blue-light);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* 3D Spatial Ecosystem Rig */
+.eco-rig {
+  position: relative;
+  z-index: 2;
+  width: min(74rem, 94vw);
+  height: min(44rem, 84dvh);
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--stage-rx, 0deg)) rotateY(var(--stage-ry, 0deg));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+/* Animated SVG connection paths */
+.eco-connections {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transform: translateZ(0px);
+}
+
+.eco-link-path {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-width 240ms var(--ease-standard), opacity 240ms var(--ease-standard);
+}
+
+.eco-link-path--aura {
+  stroke-width: 5px;
+  opacity: 0.26;
+}
+
+.eco-link-path--trace {
+  stroke-width: 1.75px;
+  opacity: 0.88;
+}
+
+.eco-link-group.is-active .eco-link-path--aura {
+  stroke-width: 7px;
+  opacity: 0.52;
+}
+
+.eco-link-group.is-active .eco-link-path--trace {
+  stroke-width: 2.35px;
+  opacity: 1;
+}
+
+.eco-link-pulse {
+  filter: drop-shadow(0 0 6px rgba(229, 184, 75, 0.9));
+}
+
+/* Central Sistemas & Web Nucleus */
+.eco-core {
+  position: relative;
+  pointer-events: auto;
+  width: min(21rem, 84vw);
+  padding: clamp(1.35rem, 2.4vw, 1.75rem);
+  border-radius: 1.35rem;
+  border: 1px solid color-mix(in srgb, var(--color-blue-light) 42%, transparent);
+  background:
+    radial-gradient(
+      circle at 82% 16%,
+      color-mix(in srgb, var(--color-blue-light) 20%, transparent),
+      transparent 56%
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--color-panel) 66%, var(--color-canvas)),
+      color-mix(in srgb, var(--color-canvas) 90%, var(--color-ink))
+    );
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-white) 22%, transparent),
+    0 32px 80px -24px #000012f2,
+    0 0 46px -14px color-mix(in srgb, var(--color-panel) 90%, transparent);
+  display: grid;
+  gap: 1.1rem;
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(34px);
+}
+
+.eco-core__motif {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-blue-light) 12%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-blue-light) 12%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 26px 26px;
+  mask-image: radial-gradient(circle at 85% 15%, #000 0%, transparent 66%);
+  -webkit-mask-image: radial-gradient(circle at 85% 15%, #000 0%, transparent 66%);
+  opacity: 0.65;
+}
+
+.eco-core__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.eco-core__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-blue-light) 38%, transparent);
+  background: color-mix(in srgb, var(--color-panel) 65%, transparent);
+  color: var(--color-white);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-white) 20%, transparent);
+}
+
+.eco-core__tag {
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-white) 14%, transparent);
+  background: color-mix(in srgb, var(--color-canvas) 62%, transparent);
+  color: var(--color-blue-light);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.eco-core__body {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.eco-core__body h2 {
+  margin: 0;
+  font: 700 clamp(1.3rem, 1.1rem + 0.7vw, 1.65rem) / 1.1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--color-white);
+}
+
+.eco-core__body p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.eco-core__foot {
+  padding-top: 0.85rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-white) 12%, transparent);
+}
+
+.eco-core__service-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-blue-light);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: color var(--duration-fast);
+}
+
+.eco-core__service-link:hover,
+.eco-core__service-link:focus-visible {
+  color: var(--color-white);
+}
+
+/* Spatial Product Quadrants (extensible to 4+ products) */
+.eco-node {
+  position: absolute;
+  pointer-events: auto;
+  transform-style: preserve-3d;
+  transform: translateZ(78px);
+}
+
+.eco-node--top-left {
+  left: clamp(2rem, 10vw, 7.5rem);
+  top: clamp(2rem, 9vh, 5rem);
+}
+
+.eco-node--top-right {
+  right: clamp(2rem, 10vw, 7.5rem);
+  top: clamp(2rem, 9vh, 5rem);
+}
+
+.eco-node--bottom-left {
+  left: clamp(2rem, 10vw, 7.5rem);
+  bottom: clamp(2rem, 9vh, 5rem);
+}
+
+.eco-node--bottom-right {
+  right: clamp(2rem, 10vw, 7.5rem);
+  bottom: clamp(2rem, 9vh, 5rem);
+}
+
+/* Direct clickable Golden GCI 3D Logo — zero outer box, pure transparency */
+.eco-product-trigger {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  padding: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-white);
+  cursor: pointer;
+  transform-style: preserve-3d;
+  outline: none;
+}
+
+.eco-product-aura {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: 10.5rem;
+  height: 10.5rem;
+  transform: translate(-50%, -50%) translateZ(-16px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(232, 188, 78, 0.32) 0%,
+    rgba(232, 188, 78, 0.08) 46%,
+    transparent 72%
+  );
+  filter: blur(18px);
+  opacity: 0.72;
+  pointer-events: none;
+  transition:
+    opacity 320ms var(--ease-standard),
+    transform 320ms var(--ease-standard);
+}
+
+.eco-product-trigger:is(:hover, :focus-visible) .eco-product-aura {
+  opacity: 1;
+  transform: translate(-50%, -50%) translateZ(-16px) scale(1.16);
+}
+
+.eco-product-emblem {
+  position: relative;
+  display: block;
+  inline-size: clamp(6.75rem, 10.5vw, 8.5rem);
+  block-size: clamp(6.75rem, 10.5vw, 8.5rem);
+  transform-style: preserve-3d;
+  transform: perspective(650px) rotateX(var(--tilt-x, 4deg))
+    rotateY(var(--tilt-y, -6deg));
+  transition: transform 280ms var(--ease-standard);
+}
+
+.eco-product-trigger:is(:hover, :focus-visible) .eco-product-emblem {
+  transform: perspective(650px) translateZ(18px) scale(1.07)
+    rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+}
+
+.eco-product-emblem__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 6px 0 rgba(112, 72, 14, 0.65))
+    drop-shadow(0 20px 30px rgba(0, 0, 18, 0.75))
+    drop-shadow(0 0 22px rgba(232, 188, 78, 0.25));
+  transition: filter 280ms var(--ease-standard);
+}
+
+.eco-product-trigger:is(:hover, :focus-visible) .eco-product-emblem__img {
+  filter:
+    drop-shadow(0 8px 0 rgba(128, 84, 16, 0.72))
+    drop-shadow(0 26px 38px rgba(0, 0, 18, 0.85))
+    drop-shadow(0 0 32px rgba(242, 200, 92, 0.5));
+}
+
+.eco-product-trigger:focus-visible .eco-product-emblem {
+  outline: 2px solid #f0cb6e;
+  outline-offset: 8px;
+  border-radius: 1.5rem;
+}
+
+.eco-product-caption {
+  display: grid;
+  justify-items: center;
+  gap: 0.18rem;
+  text-align: center;
+  transition: transform 260ms var(--ease-standard);
+}
+
+.eco-product-trigger:is(:hover, :focus-visible) .eco-product-caption {
+  transform: translateY(2px);
+}
+
+.eco-product-caption strong {
+  font: 700 0.98rem / 1.2 var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--color-white);
+  text-shadow: 0 2px 12px rgba(0, 0, 20, 0.9);
+}
+
+.eco-product-caption span {
+  font-size: 0.76rem;
+  color: #e6c677;
+  letter-spacing: 0.04em;
+}
+
+.eco-loading {
+  position: fixed;
+  inset: auto 50% 2rem auto;
+  transform: translateX(50%);
+  z-index: 6;
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-blue-light) 35%, transparent);
+  background: color-mix(in srgb, var(--color-canvas) 86%, transparent);
+  color: var(--color-white);
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eco-product-emblem__img {
+    animation: eco-float 4.8s ease-in-out infinite;
+  }
+  @keyframes eco-float {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-7px);
+    }
+  }
+}
+
+/* Tablet & Mobile Adaptation */
+@media (max-width: 900px) {
+  .eco-node--top-left {
+    left: clamp(1rem, 4vw, 2.5rem);
+    top: clamp(2.5rem, 8vh, 4rem);
+  }
+  .eco-node--top-right {
+    right: clamp(1rem, 4vw, 2.5rem);
+    top: clamp(2.5rem, 8vh, 4rem);
+  }
+}
+
+@media (max-width: 680px) {
+  .eco-hud__context span:last-child {
+    display: none;
+  }
+  .eco-close__key {
+    display: none;
+  }
+  .eco-rig {
+    width: 94vw;
+    height: min(38rem, 82dvh);
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(2.75rem, 8vh, 4.5rem);
+  }
+  .eco-core {
+    width: min(19.5rem, 88vw);
+    transform: none;
+  }
+  .eco-node {
+    position: relative;
+    inset: auto !important;
+    transform: none;
+  }
+  .eco-product-emblem {
+    inline-size: 6.25rem;
+    block-size: 6.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eco-rig,
+  .eco-product-emblem,
+  .eco-product-emblem__img,
+  .eco-product-aura {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+  .eco-link-pulse {
+    display: none;
+  }
+}

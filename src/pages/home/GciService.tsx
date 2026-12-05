@@ -1,13 +1,9 @@
-import { lazy, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ShowcaseLauncher } from '../../showcase/ShowcaseLauncher';
-import gciLogo from '../../assets/showcase/gci.png';
 
-const gci = {
-  name: 'GCI Jurídico',
-  logo: gciLogo,
-  App: lazy(() => import('../../showcase/gci/GciDemo')),
-};
+const SystemsEcosystem = lazy(
+  () => import('../../showcase/ecosystem/SystemsEcosystem'),
+);
 
 export function GciService({
   url,
@@ -16,61 +12,53 @@ export function GciService({
   url: string;
   children: ReactNode;
 }) {
-  const row = useRef<HTMLLIElement>(null);
-  const touch = useRef(false);
-  const [revealed, setRevealed] = useState(false);
-
-  useEffect(() => {
-    if (!revealed) return;
-    function dismiss(event: PointerEvent) {
-      if (
-        event.target instanceof Element &&
-        event.target.closest('.showcase-dialog[open]')
-      )
-        return;
-      if (
-        event.target instanceof Node &&
-        !row.current?.contains(event.target)
-      ) {
-        setRevealed(false);
-      }
-    }
-    document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
-  }, [revealed]);
+  const cardRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [detached, setDetached] = useState(false);
 
   return (
-    <li
-      ref={row}
-      className="home-service-item home-service-feature"
-      data-touch-revealed={revealed || undefined}
-    >
-      <Link
-        to={url}
-        className="home-service-link"
+    <li className="home-service-item home-service-feature">
+      <article
+        ref={cardRef}
+        className="home-service-link home-service-link--interactive"
         data-service="sistemas"
-        onPointerDown={(event) => {
-          touch.current = event.pointerType === 'touch';
-        }}
-        onPointerCancel={() => {
-          touch.current = false;
-        }}
-        onClick={(event) => {
-          const isTap = event.detail !== 0 && touch.current;
-          touch.current = false;
-          if (isTap && !revealed) {
-            event.preventDefault();
-            setRevealed(true);
-          }
-        }}
+        data-detached={detached || undefined}
       >
+        <button
+          ref={triggerRef}
+          type="button"
+          className="home-service-card__trigger"
+          aria-label="Abrir ambiente interativo de Sistemas & Web"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        />
         {children}
-      </Link>
-      <ShowcaseLauncher product={gci} />
-      {revealed && (
-        <p className="showcase-touch-hint" role="status">
-          Toque no GCI para abrir a demo ou no card novamente para ver o serviço.
-        </p>
+        <span className="home-service-card__foot">
+          <Link to={url} className="home-service-card__details-link">
+            <span>Explorar serviço</span>
+            <span className="home-service-link__arrow" aria-hidden="true">
+              ↗
+            </span>
+          </Link>
+        </span>
+      </article>
+
+      {open && (
+        <Suspense fallback={null}>
+          <SystemsEcosystem
+            serviceUrl={url}
+            originCard={cardRef}
+            onDetached={setDetached}
+            onClose={() => {
+              setOpen(false);
+              requestAnimationFrame(() =>
+                triggerRef.current?.focus({ preventScroll: true }),
+              );
+            }}
+          />
+        </Suspense>
       )}
     </li>
   );

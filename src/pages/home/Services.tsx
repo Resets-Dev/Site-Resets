@@ -45,7 +45,7 @@ export function Services() {
         <ul className="home-service-list">
           {serviceKeys.map((key, index) => {
             const service = services[key];
-            const content = (
+            const cardCore = (
               <>
                 <span
                   className={`home-service-card__motif home-service-card__motif--${key}`}
@@ -66,17 +66,11 @@ export function Services() {
                   <h3>{service.name}</h3>
                   <p>{summaries[key]}</p>
                 </span>
-                <span className="home-service-card__foot">
-                  <span>Explorar serviço</span>
-                  <span className="home-service-link__arrow" aria-hidden="true">
-                    ↗
-                  </span>
-                </span>
               </>
             );
             return key === 'sistemas' ? (
               <GciService key={key} url={service.path}>
-                {content}
+                {cardCore}
               </GciService>
             ) : (
               <li key={key} className="home-service-item">
@@ -85,7 +79,13 @@ export function Services() {
                   className="home-service-link"
                   data-service={key}
                 >
-                  {content}
+                  {cardCore}
+                  <span className="home-service-card__foot">
+                    <span>Explorar serviço</span>
+                    <span className="home-service-link__arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                  </span>
                 </Link>
               </li>
             );

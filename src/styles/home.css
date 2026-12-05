@@ -534,7 +534,7 @@
     background-color var(--duration-standard) var(--ease-standard);
 }
 
-.home-service-link:is(:hover, :focus-visible) {
+.home-service-link:is(:hover, :focus-visible, :focus-within) {
   border-color: var(--glass-border-hover);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--color-white) 24%, transparent),
@@ -544,9 +544,67 @@
     rotateY(var(--card-ry, 0deg));
 }
 
-.home-service-link:focus-visible {
+.home-service-link:focus-visible,
+.home-service-link--interactive:has(.home-service-card__trigger:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: 4px;
+}
+
+.home-service-link--interactive {
+  cursor: pointer;
+}
+
+.home-service-link--interactive[data-detached='true'] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms linear;
+}
+
+.home-service-card__trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.home-service-link--interactive :is(
+  .home-service-card__head,
+  .home-service-card__body,
+  .home-service-card__foot
+) {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.home-service-card__details-link {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--duration-fast);
+}
+
+.home-service-card__details-link:hover,
+.home-service-card__details-link:focus-visible {
+  color: var(--color-white);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.home-service-card__details-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: 0.35rem;
 }
 
 .home-service-card__motif {
@@ -665,10 +723,6 @@
 .home-service-card__body {
   display: grid;
   gap: 0.65rem;
-}
-
-.home-service-feature .home-service-card__body {
-  padding-inline-end: 4.5rem;
 }
 
 .home-service-link p {
