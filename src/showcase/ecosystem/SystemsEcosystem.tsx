@@ -76,33 +76,57 @@ export default function SystemsEcosystem({
       const btn = productButtonRefs.current[product.id];
       if (!btn) continue;
       const bRect = btn.getBoundingClientRect();
-      const px = bRect.left - rigRect.left + bRect.width / 2;
-      const py = bRect.top - rigRect.top + bRect.height / 2;
+      const emblem = btn.querySelector('.eco-product-emblem');
+      const eRect = emblem ? emblem.getBoundingClientRect() : bRect;
 
+      const px = eRect.left - rigRect.left + eRect.width / 2;
+      const py = eRect.top - rigRect.top + eRect.height / 2;
       const dx = px - cx;
       const dy = py - cy;
-      const dist = Math.hypot(dx, dy) || 1;
-      // Anchor line smoothly from core perimeter to product emblem aura edge
-      const coreOffsetX =
-        Math.sign(dx) * Math.min(Math.abs(dx) * 0.48, coreRect.width * 0.46);
-      const coreOffsetY =
-        Math.sign(dy) * Math.min(Math.abs(dy) * 0.48, coreRect.height * 0.44);
-      const sx = cx + coreOffsetX;
-      const sy = cy + coreOffsetY;
-      const ex = px - (dx / dist) * (bRect.width * 0.36);
-      const ey = py - (dy / dist) * (bRect.height * 0.36);
+      const isVerticalStack = Math.abs(dx) < Math.abs(dy) * 0.35;
 
-      // Architectural sweeping curve between core and product
-      const c1x = sx + (ex - sx) * 0.45;
-      const c1y = sy + (ey - sy) * 0.14;
-      const c2x = sx + (ex - sx) * 0.58;
-      const c2y = ey - (ey - sy) * 0.16;
+      let sx: number;
+      let sy: number;
+      let ex: number;
+      let ey: number;
+      let d: string;
 
-      const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      if (isVerticalStack) {
+        // Mobile vertical layout: clean beam from top edge of core to below caption
+        sx = cx;
+        sy =
+          dy < 0
+            ? coreRect.top - rigRect.top
+            : coreRect.bottom - rigRect.top;
+        ex = px;
+        ey =
+          dy < 0
+            ? bRect.bottom - rigRect.top + 8
+            : bRect.top - rigRect.top - 8;
+        const midY = (sy + ey) / 2;
+        d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${sx.toFixed(1)} ${midY.toFixed(1)}, ${ex.toFixed(1)} ${midY.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      } else {
+        // Desktop / tablet spatial quadrants: curve from core perimeter to golden emblem
+        const dist = Math.hypot(dx, dy) || 1;
+        const coreOffsetX =
+          Math.sign(dx) * Math.min(Math.abs(dx) * 0.48, coreRect.width * 0.46);
+        const coreOffsetY =
+          Math.sign(dy) * Math.min(Math.abs(dy) * 0.48, coreRect.height * 0.44);
+        sx = cx + coreOffsetX;
+        sy = cy + coreOffsetY;
+        ex = px - (dx / dist) * (eRect.width * 0.52);
+        ey = py - (dy / dist) * (eRect.height * 0.52);
+        const c1x = sx + (ex - sx) * 0.45;
+        const c1y = sy + (ey - sy) * 0.14;
+        const c2x = sx + (ex - sx) * 0.58;
+        const c2y = ey - (ey - sy) * 0.16;
+        d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      }
+
       computed.push({
         id: product.id,
         d,
-        length: Math.max(dist * 1.15, 160),
+        length: Math.max(Math.hypot(ex - sx, ey - sy) * 1.15, 80),
         accent: product.accent,
       });
     }
@@ -146,8 +170,14 @@ export default function SystemsEcosystem({
       targetRect.top +
       targetRect.height / 2 -
       (coreRect.top + coreRect.height / 2);
-    const scaleX = targetRect.width / Math.max(coreRect.width, 1);
-    const scaleY = targetRect.height / Math.max(coreRect.height, 1);
+    const scaleX = Math.min(
+      Math.max(targetRect.width / Math.max(coreRect.width, 1), 0.65),
+      1.35,
+    );
+    const scaleY = Math.min(
+      Math.max(targetRect.height / Math.max(coreRect.height, 1), 0.65),
+      1.35,
+    );
 
     const nodes = rootRef.current?.querySelectorAll('.eco-node') ?? [];
     const paths = svgRef.current?.querySelectorAll('.eco-link-path') ?? [];
@@ -293,8 +323,14 @@ export default function SystemsEcosystem({
       sourceRect.top +
       sourceRect.height / 2 -
       (coreRect.top + coreRect.height / 2);
-    const startScaleX = sourceRect.width / Math.max(coreRect.width, 1);
-    const startScaleY = sourceRect.height / Math.max(coreRect.height, 1);
+    const startScaleX = Math.min(
+      Math.max(sourceRect.width / Math.max(coreRect.width, 1), 0.65),
+      1.35,
+    );
+    const startScaleY = Math.min(
+      Math.max(sourceRect.height / Math.max(coreRect.height, 1), 0.65),
+      1.35,
+    );
 
     const nodes = rootRef.current?.querySelectorAll('.eco-node') ?? [];
 
@@ -481,7 +517,10 @@ export default function SystemsEcosystem({
       <div ref={hudRef} className="eco-hud">
         <div className="eco-hud__context">
           <span className="eco-hud__dot" aria-hidden="true" />
-          <span>Ecossistema Resets · Produtos</span>
+          <span className="eco-hud__label--full">
+            Ecossistema Resets · Produtos
+          </span>
+          <span className="eco-hud__label--short">Produtos Resets</span>
         </div>
         <button
           ref={closeBtnRef}
