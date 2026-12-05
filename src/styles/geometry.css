@@ -1,0 +1,57 @@
+.reset-geometry {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 0;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--color-blue-light);
+  background-color: var(--color-canvas);
+  background-image:
+    linear-gradient(to right, currentColor -1px, transparent 1px),
+    linear-gradient(to bottom, currentColor -1px, transparent 1px);
+  background-size: 3rem 3rem;
+  background-position: center;
+  aspect-ratio: 1;
+}
+.reset-geometry::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: color-mix(in srgb, var(--color-canvas) 91%, transparent);
+}
+.reset-geometry__field { position: relative; width: 76%; aspect-ratio: 1; }
+.reset-geometry__arc {
+  position: absolute;
+  inset: 8% 8% 9% 9%;
+  border: clamp(1.25rem, 3vw, 3rem) solid var(--color-action);
+  border-right-color: var(--color-blue-light);
+  border-top-color: transparent;
+  border-radius: 50%;
+  rotate: -36deg;
+}
+.reset-geometry__arc::after {
+  content: '';
+  position: absolute;
+  inset: -31%;
+  border: var(--stroke) solid var(--color-blue-light);
+  opacity: .42;
+  border-radius: 50%;
+}
+.reset-geometry__cut {
+  position: absolute;
+  width: 41%;
+  height: 39%;
+  inset: 11% auto auto 31%;
+  background: var(--color-blue-light);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.reset-geometry__register {
+  position: absolute;
+  inset: 48% -16% auto -16%;
+  height: 1px;
+  background: currentColor;
+  opacity: .36;
+  rotate: -36deg;
+}

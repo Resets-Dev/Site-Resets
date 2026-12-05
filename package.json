@@ -1,0 +1,42 @@
+{
+  "name": "resets-dev",
+  "version": "1.0.0",
+  "description": "Site institucional da Resets Informática, empresa de tecnologia em Manaus. Apresenta os serviços oferecidos e direciona os visitantes aos canais de contato para solicitar orçamentos.",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && vite build --ssr src/prerender.tsx --outDir .ssr && node scripts/prerender.mjs",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Resets-Dev/Site-Resets.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Resets-Dev/Site-Resets/issues"
+  },
+  "homepage": "https://github.com/Resets-Dev/Site-Resets#readme",
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@gsap/react": "^2.1.2",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.30",
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "private": true
+}

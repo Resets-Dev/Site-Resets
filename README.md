@@ -1,89 +1,84 @@
 # Resets Informática
 
-Site institucional da Resets Informática, empresa de tecnologia em Manaus. Apresenta os serviços oferecidos e direciona os visitantes aos canais de contato para solicitar orçamentos.
+Site institucional da Resets Informática em Manaus. Apresenta quatro serviços e prepara pedidos de orçamento que o cliente pode enviar no WhatsApp.
 
-## Tecnologias
+## Executar localmente
 
-- HTML5 para o conteúdo das páginas.
-- CSS para o visual responsivo, com tema preto e azul.
-- JavaScript puro para as interações, sem bibliotecas externas.
-- Google Fonts para as fontes Archivo Black, Space Grotesk e IBM Plex Sans.
+Use Node.js 24. Para instalar as versões registradas no lockfile e iniciar o servidor:
 
-O projeto é estático: não utiliza backend, banco de dados, gerenciador de pacotes ou etapa de build.
+```sh
+npm ci
+npm run dev
+```
 
-## Como abrir
+O Vite informa o endereço local, normalmente `http://localhost:5173`.
 
-Abra o arquivo `index.html` em um navegador. Não é necessário instalar dependências para visualizar o site.
+```sh
+npm run typecheck
+npm run build
+npm run preview
+```
 
-As fontes do Google e os destinos externos, como WhatsApp e Instagram, precisam de conexão com a internet.
+O build gera em `dist/` os seis arquivos HTML com seus próprios títulos, descrições e conteúdo. O acesso direto a esses arquivos funciona em um servidor estático, inclusive com JavaScript desativado. O formulário usa JavaScript, com o contato direto como alternativa. A aplicação considera a raiz do domínio como base para as rotas.
+
+## Rotas
+
+| Endereço | Conteúdo |
+| --- | --- |
+| `/` e `/index.html` | Página inicial, com as âncoras `#home`, `#servicos`, `#sobre`, `#processo` e `#contato` |
+| `/servicos/sistemas-e-web.html` | Sistemas & Web |
+| `/servicos/manutencao-e-montagem.html` | Manutenção e Montagem |
+| `/servicos/redes-e-infraestrutura.html` | Redes e Infraestrutura |
+| `/servicos/seguranca-eletronica.html` | Segurança Eletrônica |
+| `/orcamento.html` | Serviço, detalhes e revisão. Aceita `?servico=sistemas`, `manutencao`, `redes` ou `seguranca` como valor. |
 
 ## Estrutura
 
 ```text
-resets-dev/
-├── index.html                         # Página inicial
-├── README.md                          # Documentação do projeto
-├── logo.jpeg                          # Logo e favicon
-├── assets/
-│   ├── style.css                      # Estilos compartilhados
-│   └── main.js                        # Interações compartilhadas
-└── servicos/
-    ├── sistemas-e-web.html             # Sistemas e sites
-    ├── manutencao-e-montagem.html       # Manutenção e montagem de PCs
-    ├── redes-e-infraestrutura.html     # Redes e infraestrutura
-    ├── seguranca-eletronica.html       # Segurança eletrônica
-    └── logo.jpeg
+public/brand/        Favicon oficial e licenças das fontes
+scripts/             Escrita dos arquivos HTML no build
+src/
+  assets/brand/      PNG oficial e fontes WOFF2
+  components/        Marca, menu, rodapé, ícones e ações compartilhadas
+  design-lab/        Laboratório visual disponível em desenvolvimento
+  config/            Conteúdo dos serviços, metadados e contatos
+  hooks/             Menu, observação de seções e efeitos leves existentes
+  layouts/           Estrutura compartilhada entre rotas
+  pages/             Página inicial, modelo dos serviços e formulário
+    home/            Seções da página inicial
+  services/          Montagem da mensagem e URLs de contato
+  styles/            Tokens Tailwind e CSS responsivo
+  App.tsx            Rotas React Router
+  main.tsx           Entrada React no navegador
+  prerender.tsx      Entrada para renderização estática
 ```
 
-## Funcionalidades
+A marca oficial está em `src/assets/brand/resets.png` e é usada por `BrandMark`. O favicon em `public/brand` é uma redução proporcional do PNG. O atributo `data-brand-mark` oferece um ponto de integração para futuras animações do elemento inteiro.
 
-- Página inicial com apresentação da empresa, serviços e contato.
-- Páginas individuais com detalhes dos serviços e perguntas frequentes.
-- Menu para dispositivos móveis.
-- Animações de entrada ao rolar a página, respeitando a preferência por movimento reduzido.
-- Perguntas frequentes com apenas um item aberto por lista.
-- Ano atualizado automaticamente no rodapé.
-- Links para solicitar orçamento pelo WhatsApp ou enviar e-mail.
-- Pedido guiado em `orcamento.html`, com escolha do serviço, perguntas específicas e revisão da mensagem antes de abrir o WhatsApp.
+As perguntas e opções de orçamento vêm de `src/config/services.ts`. O formulário mantém as respostas em memória durante a visita e usa `src/services/quote.ts` para compor a mensagem. O WhatsApp recebe o texto pelo link quando o usuário decide continuar. O usuário confirma o envio no WhatsApp. O projeto não usa backend ou banco de dados.
 
-### Pedido guiado
+## Design Lab
 
-Os botões de orçamento levam ao formulário. Nas páginas de serviço, o parâmetro `?servico=` pré-seleciona a opção correspondente (`sistemas`, `manutencao`, `redes` ou `seguranca`).
+Com `npm run dev`, abra [o Design Lab](http://localhost:5173/design-lab). A rota usa uma importação condicional exclusiva de desenvolvimento. O build estático publica apenas os endereços da tabela de rotas.
 
-As perguntas ficam em `assets/orcamento.js`. As respostas permanecem apenas na página, sem armazenamento ou envio a um backend. Ao clicar em “Continuar no WhatsApp”, elas são incluídas no link do WhatsApp; o cliente confirma o envio lá.
+**Tipografia.** Bricolage Grotesque oferece proporções expressivas para títulos e Manrope mantém a leitura confortável em texto, menu e formulário. Space Grotesk e Sora foram avaliadas pelo caráter geométrico, Syne pelo contraste em display e Inter pela clareza em interface. A dupla final equilibra expressão e leitura com dois arquivos WOFF2 variáveis, latinos e locais, com `font-display: swap` e licenças incluídas.
 
-Para verificar esse fluxo, teste os quatro serviços, a obrigatoriedade das respostas, os botões de voltar, a troca de serviço e a mensagem final, incluindo acentos e quebras de linha.
+**Tokens.** `src/styles/tokens.css` define paleta, opacidades, escala fluida, entrelinha, tracking, espaçamento, container, colunas, breakpoints, bordas, raios, sombra, contorno de foco e transições. `system.css` reúne botões, links, cards, campos e divisores. As durações passam a zero com a preferência por movimento reduzido.
 
-## Manutenção
+**Geometria.** `ResetGeometry` usa um arco interrompido, um recorte e um eixo sobre uma malha discreta. Essa composição é independente do logotipo oficial e pode receber futuras animações sem alterar o PNG.
 
-A reformulação visual usa `assets/redesign.css`, carregado depois de `assets/style.css` nas seis páginas. A página inicial destaca os quatro serviços, os diferenciais e as quatro etapas de contratação. Animações respeitam movimento reduzido e o conteúdo permanece visível sem JavaScript.
+**Referências de direção.** Lusion e Active Theory orientam o enquadramento e a profundidade. Cuberto e Rejouice informam a hierarquia e o espaço entre blocos. Obys orienta a relação entre escala tipográfica e grid. O catálogo do Awwwards complementou a pesquisa de experiências interativas. [Lusion](https://lusion.co/) · [Active Theory](https://www.commarts.com/webpicks/active-theory-2) · [Cuberto](https://cuberto.com/) · [Rejouice](https://www.rejouice.com/) · [Obys](https://obys.agency/about) · [Awwwards](https://www.awwwards.com/)
 
-O portfólio aguarda imagens e links reais autorizados. Há um comentário em `index.html` indicando o ponto de integração. Até esse material existir, o site direciona para os serviços, sem exibir projetos fictícios ou espaços vazios.
+## Pontos de integração para as próximas etapas
 
-Edite `index.html` para atualizar o conteúdo da página inicial e os arquivos em `servicos/` para alterar os detalhes de cada serviço.
+- **GSAP, ScrollTrigger e SplitText.** A home concentra as animações em um contexto com limpeza ao desmontar e suporte a movimento reduzido. Flip e Motion ficam disponíveis como opções para etapas futuras.
+- **Lenis.** Suaviza a rolagem da home em desktop com mouse. Âncoras e histórico usam o mesmo controle de posição durante a navegação.
+- **Three.js, React Three Fiber, Drei e GLSL.** Carregar a futura cena pelo componente da seção que a usa. Inicializar WebGL no navegador, com alternativa para ausência de WebGL ou movimento reduzido, mantendo o conteúdo HTML independente.
+- **Rive.** Integrar em um componente com carregamento sob demanda e manter uma versão estática da marca disponível durante o carregamento e com movimento reduzido.
+- **Portfólio.** O ponto de inserção está em `HomePage.tsx`. O material depende de projetos reais autorizados.
 
-O arquivo `assets/style.css` concentra os estilos de todas as páginas. As variáveis em `:root` definem as cores, fontes e medidas principais. As interações ficam em `assets/main.js`.
+## Restauração
 
-Cabeçalhos, rodapés e dados de contato estão repetidos nos arquivos HTML. Ao alterá-los, confira todas as páginas para manter as informações consistentes.
+O ZIP `resets-antes-etapa-02.zip` preserva os arquivos da Etapa 01 antes das alterações de identidade. O arquivo está fora da árvore de código.
 
-Preserve os caminhos relativos: a página inicial usa `assets/`, enquanto as páginas de serviço usam `../assets/`.
-
-## Verificação manual
-
-O projeto não possui testes automatizados configurados. Depois de fazer alterações:
-
-1. Abra a página inicial e as quatro páginas de serviço.
-2. Confira a navegação, os links de contato e o carregamento dos estilos e imagens.
-3. Teste o layout em larguras de celular e computador, incluindo o menu móvel.
-4. Verifique as perguntas frequentes e as animações de entrada.
-5. Confira se o console do navegador apresenta erros.
-
-## Publicação
-
-O site pode ser servido por uma hospedagem de arquivos estáticos. Publique `index.html`, `logo.jpeg` e as pastas `assets/` e `servicos/`, preservando a estrutura de diretórios. Não é necessário executar um build.
-
-## Contato
-
-- [WhatsApp](https://wa.me/5592985129159)
-- [Instagram](https://www.instagram.com/resets.dev)
-- E-mail: [resets.dev@gmail.com](mailto:resets.dev@gmail.com)
+A versão anterior à migração está integralmente representada pelo commit `98050e6`. O arquivo `resets-98050e6.zip` foi gerado a partir desse commit, verificado e guardado fora da árvore de código.
