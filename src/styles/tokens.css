@@ -1,0 +1,67 @@
+@theme static {
+  --color-canvas: #000020;
+  --color-panel: #171a4a;
+  --color-action: color-mix(in srgb, var(--color-panel) 82%, var(--color-white));
+  --color-surface: #131313;
+  --color-ink: #090808;
+  --color-white: #ffffff;
+  --color-muted: #c9c9c9;
+  --color-subtle: #a3a3a3;
+  --color-border: #ffffff24;
+  --color-blue-light: color-mix(in srgb, var(--color-panel) 34%, var(--color-white));
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Manrope", system-ui, sans-serif;
+}
+
+
+:root {
+  --font-head: var(--font-display);
+  --bg: var(--color-canvas);
+  --bg-soft: var(--color-panel);
+  --text: var(--color-white);
+  --text-dim: var(--color-muted);
+  --line: var(--color-border);
+  --line-soft: color-mix(in srgb, var(--text) 8%, transparent);
+  --accent: var(--color-action);
+  --accent-bright: var(--color-blue-light);
+  --accent-glow: color-mix(in srgb, var(--color-action) 26%, transparent);
+  --maxw: 80rem;
+  --gutter: clamp(1rem, 4vw, 4rem);
+  --grid-columns: 12;
+  --grid-gap: clamp(1rem, 3vw, 2.5rem);
+  --space-1: .375rem;
+  --space-2: .75rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+  --space-6: clamp(2.5rem, 6vw, 6rem);
+  --size-label: .75rem;
+  --size-body: clamp(.9375rem, .875rem + .25vw, 1.125rem);
+  --size-lead: clamp(1.125rem, 1rem + .65vw, 1.5rem);
+  --size-heading: clamp(2rem, 1.25rem + 3vw, 4.375rem);
+  --size-display: clamp(2.5rem, 1.25rem + 5.5vw, 6.5rem);
+  --leading-text: 1.6;
+  --leading-display: .95;
+  --tracking-display: -.055em;
+  --tracking-label: .14em;
+  --radius-control: .375rem;
+  --radius-panel: .75rem;
+  --stroke: 1px;
+  --focus-ring: 2px solid var(--color-blue-light);
+  --shadow-panel: 0 1.5rem 4rem #09080859;
+  --opacity-disabled: .5;
+  --duration-fast: 150ms;
+  --duration-standard: 280ms;
+  --ease-standard: cubic-bezier(.2, .65, .3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-standard: 0ms;
+  }
+}
