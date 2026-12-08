@@ -6,9 +6,10 @@ export const site = {
   tagline: 'Transformamos desafios tecnológicos em soluções inteligentes.',
   location: 'Manaus, AM · Brasil',
   home: {
-    title: 'Resets — Sistemas, Web, Infraestrutura e Soluções em Tecnologia',
+    title:
+      'Resets Dev — Desenvolvimento de Software, Sites, Sistemas e Soluções em Tecnologia',
     description:
-      'Transformamos desafios tecnológicos em soluções inteligentes. Desenvolvimento de sistemas, sites, hardware, redes, servidores e segurança eletrônica em Manaus.',
+      'Resets Dev: desenvolvimento de software, criação de sites profissionais, sistemas sob medida, infraestrutura de redes, hardware e segurança eletrônica em Manaus.',
     canonical: `${siteUrl}/`,
   },
   quote: {

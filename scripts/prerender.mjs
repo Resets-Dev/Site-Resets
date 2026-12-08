@@ -3,7 +3,9 @@ import { dirname, join } from 'node:path';
 import { paths, render } from '../.ssr/prerender.js';
 
 const output = new URL('../dist/', import.meta.url);
-const template = await readFile(new URL('index.html', output), 'utf8');
+const template = (await readFile(new URL('index.html', output), 'utf8'))
+  .replace(/\s*<title>[\s\S]*?<\/title>/i, '')
+  .replace(/\s*<meta\s+name="description"[^>]*>/i, '');
 
 for (const path of paths) {
   const rendered = render(path);

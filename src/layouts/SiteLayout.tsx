@@ -22,12 +22,15 @@ interface SiteLayoutProps {
 function buildStructuredData(props: SiteLayoutProps) {
   const organization = {
     '@type': 'LocalBusiness',
-    '@id': `${siteUrl}/#organization`,
-    name: site.brandName,
-    alternateName: site.legalName,
+    '@id': `${siteUrl}/#localbusiness`,
+    parentOrganization: { '@id': `${siteUrl}/#organization` },
+    name: 'Resets Dev',
+    alternateName: ['resets', site.legalName],
     url: siteUrl,
+    logo: `${siteUrl}/brand/apple-touch-icon.png`,
     slogan: site.tagline,
-    description: site.home.description,
+    description:
+      'Desenvolvimento de software, criação de sites profissionais, sistemas sob medida e soluções em tecnologia.',
     email: contact.email,
     telephone: '+55-92-98512-9159',
     address: {
@@ -46,7 +49,10 @@ function buildStructuredData(props: SiteLayoutProps) {
       jobTitle: f.role,
       sameAs: [f.github],
     })),
-    sameAs: [contact.instagram],
+    sameAs: [
+      'https://www.instagram.com/resets.dev/',
+      'https://github.com/Resets-Dev',
+    ],
   };
 
   const website = {
