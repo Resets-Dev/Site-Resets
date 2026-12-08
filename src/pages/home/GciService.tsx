@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { trackEvent } from '../../services/analytics';
 
 const SystemsEcosystem = lazy(
   () => import('../../showcase/ecosystem/SystemsEcosystem'),
@@ -25,24 +25,28 @@ export function GciService({
         data-service="sistemas"
         data-detached={detached || undefined}
       >
-        <button
-          ref={triggerRef}
-          type="button"
-          className="home-service-card__trigger"
-          aria-label="Abrir ambiente interativo de Sistemas & Web"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        />
         {children}
-        <span className="home-service-card__foot">
-          <Link to={url} className="home-service-card__details-link">
-            <span>Explorar serviço</span>
-            <span className="home-service-link__arrow" aria-hidden="true">
-              ↗
-            </span>
-          </Link>
-        </span>
+
+        <div className="home-service-card__ecosystem-bar">
+          <button
+            ref={triggerRef}
+            type="button"
+            className="home-service-card__ecosystem-btn"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={() => {
+              trackEvent('service_interact', {
+                service: 'sistemas',
+                source: 'open_3d_ecosystem',
+              });
+              setOpen(true);
+            }}
+          >
+            <span className="home-service-card__ecosystem-dot" aria-hidden="true" />
+            Explorar ecossistema interativo 3D
+            <span aria-hidden="true">↗</span>
+          </button>
+        </div>
       </article>
 
       {open && (

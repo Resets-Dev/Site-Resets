@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { quotePath, contact } from '../../config/site';
+import { contact, quotePath } from '../../config/site';
+import { trackEvent } from '../../services/analytics';
 import { emailUrl, whatsappUrl } from '../../services/contact';
 
 export function Contact() {
@@ -16,25 +17,35 @@ export function Contact() {
             <div className="home-contact__copy">
               <p className="ds-kicker home-kicker">Solicite um orçamento</p>
               <h2 className="ds-heading" id="contact-title">
-                Sua ideia merece <em>sair do papel.</em>
+                Vamos estruturar o próximo <em>passo da sua empresa.</em>
               </h2>
               <p className="ds-lead home-contact__subtitle">
-                Conte o que sua empresa precisa. A Resets encontra a solução.
+                Conte o desafio tecnológico do seu negócio. A equipe da Resets
+                analisa seu cenário e apresenta uma proposta objetiva.
               </p>
             </div>
             <div className="home-contact__actions">
               <div className="home-contact__cta-row">
-                <a
+                <Link
+                  to={quotePath}
                   className="btn btn-primary btn-glow"
+                  onClick={() =>
+                    trackEvent('quote_start', { source: 'contact_stage_cta' })
+                  }
+                >
+                  Solicitar orçamento guiado <span aria-hidden="true">↗</span>
+                </Link>
+                <a
+                  className="btn btn-glass"
                   href={whatsappUrl(contact.introMessage)}
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent('whatsapp_click', { source: 'contact_stage' })
+                  }
                 >
                   Conversar no WhatsApp <span aria-hidden="true">↗</span>
                 </a>
-                <Link to={quotePath} className="btn btn-glass">
-                  Montar meu pedido <span aria-hidden="true">↗</span>
-                </Link>
               </div>
               <div className="home-contact__channels">
                 <a className="home-contact__chip" href={emailUrl}>
@@ -56,7 +67,7 @@ export function Contact() {
                   className="home-contact__chip"
                   href={contact.instagram}
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                 >
                   <svg
                     viewBox="0 0 24 24"

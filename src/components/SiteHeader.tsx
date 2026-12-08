@@ -1,22 +1,25 @@
-import { useLinkClickHandler } from 'react-router-dom';
+import { Link, useLinkClickHandler } from 'react-router-dom';
 import type { ComponentPropsWithoutRef } from 'react';
-import { homePath } from '../config/site';
+import { homePath, quotePath } from '../config/site';
 import { useSiteHeader } from '../hooks/useSiteHeader';
+import { trackEvent } from '../services/analytics';
 import { BrandMark } from './BrandMark';
 
 const homeLinks = [
   ['home', 'Início'],
   ['servicos', 'Serviços'],
-  ['sobre', 'Sobre nós'],
-  ['processo', 'Como funciona'],
-  ['contato', 'Vamos conversar'],
-];
+  ['projetos', 'Projetos'],
+  ['fundadores', 'Fundadores'],
+  ['sobre', 'Sobre'],
+] as const;
+
 const innerLinks = [
-  ['', 'Home'],
+  ['', 'Início'],
   ['servicos', 'Serviços'],
-  ['sobre', 'Sobre Nós'],
+  ['projetos', 'Projetos'],
+  ['fundadores', 'Fundadores'],
   ['contato', 'Contato'],
-];
+] as const;
 
 function HeaderLink({
   href,
@@ -40,7 +43,7 @@ export function SiteHeader({
   variant,
   pathname,
 }: {
-  variant: 'home' | 'service' | 'quote';
+  variant: 'home' | 'service' | 'quote' | 'legal' | 'admin';
   pathname: string;
 }) {
   const isHome = variant === 'home';
@@ -68,6 +71,7 @@ export function SiteHeader({
           <BrandMark className="mark" />
           <span>RESETS</span>
         </HeaderLink>
+
         <nav
           className={open ? 'menu open' : 'menu'}
           ref={menu}
@@ -75,35 +79,41 @@ export function SiteHeader({
           aria-label="Menu principal"
         >
           {(isHome ? homeLinks : innerLinks).map(([id, label]) => {
-            const current = isHome && active === id;
-            const contactLink = isHome && id === 'contato';
-            const classes = [
-              current || (variant === 'service' && id === 'servicos')
-                ? 'is-active'
-                : '',
-              contactLink ? 'nav-contact' : '',
-            ];
+            const current =
+              (isHome &&
+                (active === id ||
+                  (id === 'fundadores' && active === 'equipe'))) ||
+              (variant === 'service' && id === 'servicos');
+
             return (
               <HeaderLink
-                key={id}
+                key={id || 'root'}
                 href={(isHome ? '' : homePath) + (id ? '#' + id : '')}
                 onClick={close}
-                className={classes.filter(Boolean).join(' ')}
+                className={current ? 'is-active' : undefined}
                 aria-current={current ? 'location' : undefined}
               >
                 {label}
-                {contactLink && (
-                  <>
-                    {' '}
-                    <span className="nav-contact__arrow" aria-hidden="true">
-                      ↗
-                    </span>
-                  </>
-                )}
               </HeaderLink>
             );
           })}
+          {variant !== 'quote' && (
+            <Link
+              to={quotePath}
+              onClick={() => {
+                close();
+                trackEvent('quote_start', { source: 'header_cta' });
+              }}
+              className="nav-contact"
+            >
+              Solicitar orçamento
+              <span className="nav-contact__arrow" aria-hidden="true">
+                ↗
+              </span>
+            </Link>
+          )}
         </nav>
+
         <button
           ref={toggle}
           type="button"

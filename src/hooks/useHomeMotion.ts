@@ -154,6 +154,57 @@ export function useHomeMotion(
             );
           }
 
+          const portfolioCards = select('.portfolio-item');
+          if (portfolioCards.length) {
+            gsap.from(portfolioCards, {
+              y: 28,
+              opacity: 0,
+              duration: 0.7,
+              stagger: 0.12,
+              ease: 'power3.out',
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: '.portfolio-grid',
+                start: 'top 84%',
+                once: true,
+              },
+            });
+          }
+
+          const founderCards = select('.founder-card');
+          if (founderCards.length) {
+            gsap.from(founderCards, {
+              y: 26,
+              opacity: 0,
+              duration: 0.68,
+              stagger: 0.12,
+              ease: 'power3.out',
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: '.founders-grid',
+                start: 'top 84%',
+                once: true,
+              },
+            });
+          }
+
+          const teamCards = select('.team-pillar-card');
+          if (teamCards.length) {
+            gsap.from(teamCards, {
+              y: 22,
+              opacity: 0,
+              duration: 0.6,
+              stagger: 0.08,
+              ease: 'power3.out',
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: '.team-pillars',
+                start: 'top 84%',
+                once: true,
+              },
+            });
+          }
+
           const serviceCards = select('.home-service-item');
           if (serviceCards.length) {
             gsap.from(serviceCards, {
@@ -352,9 +403,11 @@ export function useHomeMotion(
             };
           });
 
-          // Interactive 3D tilt + specular spotlight for service glass cards
+          // Interactive 3D tilt + specular spotlight for service & portfolio glass cards
           const cards = [
-            ...root.querySelectorAll<HTMLElement>('.home-service-link'),
+            ...root.querySelectorAll<HTMLElement>(
+              '.home-service-link, .portfolio-card, .founder-card',
+            ),
           ];
           const cleanCards = cards.map((card) => {
             function onMove(event: PointerEvent) {

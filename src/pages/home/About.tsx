@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
+import { quotePath, site } from '../../config/site';
+import { trackEvent } from '../../services/analytics';
 import { AboutArtwork } from './AboutArtwork';
-import { quotePath } from '../../config/site';
 
 const pillars = [
-  ['Atuação local', 'Manaus, AM'],
-  ['Escopo real', 'Projetos sob medida'],
-  ['Parceria contínua', 'Atendimento direto'],
+  ['Atuação local', 'Manaus e região'],
+  ['Escopo sob medida', 'Sistemas & Infraestrutura'],
+  ['Parceria contínua', 'Atendimento consultivo'],
 ];
 
 export function About() {
@@ -19,16 +20,13 @@ export function About() {
         <div className="home-about__copy">
           <p className="ds-kicker home-kicker">Sobre a Resets</p>
           <h2 className="ds-heading" id="story-title">
-            Tecnologia que conecta <em>e transforma.</em>
+            Tecnologia inteligente para <em>negócios em evolução.</em>
           </h2>
-          <p className="home-about__subheadline">
-            A tecnologia evolui. A parceria fica.
-          </p>
+          <p className="home-about__subheadline">{site.tagline}</p>
           <p className="ds-lead">
-            Desenvolvemos sistemas e sites e cuidamos da tecnologia que faz seu
-            espaço funcionar, de computadores e redes à segurança eletrônica.
-            Por trás de cada solução, tem gente que escuta, planeja e acompanha
-            você.
+            Unimos desenvolvimento de sistemas, presença digital, hardware,
+            redes, servidores e segurança eletrônica para estruturar empresas e
+            empreendedores com confiabilidade e visão de longo prazo.
           </p>
           <ul className="home-about__pillars" aria-label="Pilares da Resets">
             {pillars.map(([label, value]) => (
@@ -38,8 +36,12 @@ export function About() {
               </li>
             ))}
           </ul>
-          <Link className="btn btn-glass" to={quotePath}>
-            Conte o que você precisa <span aria-hidden="true">↗</span>
+          <Link
+            className="btn btn-glass"
+            to={quotePath}
+            onClick={() => trackEvent('quote_start', { source: 'about_cta' })}
+          >
+            Solicitar diagnóstico do projeto <span aria-hidden="true">↗</span>
           </Link>
         </div>
         <AboutArtwork />

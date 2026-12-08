@@ -1,20 +1,31 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { contact, homePath, quotePath } from '../config/site';
+import { services, serviceKeys } from '../config/services';
+import {
+  contact,
+  homePath,
+  privacyPath,
+  quotePath,
+  site,
+} from '../config/site';
+import { trackEvent } from '../services/analytics';
 import { emailUrl, whatsappUrl } from '../services/contact';
 import { BrandMark } from './BrandMark';
 
-const navLinks = [
-  { to: `${homePath}#servicos`, label: 'Serviços' },
-  { to: `${homePath}#sobre`, label: 'Sobre nós' },
-  { to: `${homePath}#processo`, label: 'Como funciona' },
-  { to: quotePath, label: 'Orçamento' },
+const companyLinks = [
+  { to: `${homePath}#projetos`, label: 'Projetos' },
+  { to: `${homePath}#fundadores`, label: 'Fundadores' },
+  { to: `${homePath}#equipe`, label: 'Equipe e estrutura' },
+  { to: `${homePath}#sobre`, label: 'Sobre a empresa' },
+  { to: quotePath, label: 'Solicitar orçamento' },
+  { to: privacyPath, label: 'Política de privacidade' },
 ];
 
-const links = [
+const contactLinks = [
   {
-    href: whatsappUrl(),
+    href: whatsappUrl(contact.introMessage),
     label: contact.phone,
+    kind: 'whatsapp' as const,
     icon: (
       <>
         <path d="M4 20l1.4-4.2A8 8 0 1 1 9.5 19L4 20z" />
@@ -26,6 +37,7 @@ const links = [
   {
     href: contact.instagram,
     label: contact.instagramHandle,
+    kind: 'instagram' as const,
     icon: (
       <>
         <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -38,6 +50,7 @@ const links = [
   {
     href: emailUrl,
     label: contact.email,
+    kind: 'email' as const,
     icon: (
       <>
         <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -55,35 +68,55 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
     <footer className="site-footer">
       <div className={compact ? 'wrap footer-bottom' : 'wrap'}>
         {!compact && (
-          <div className="footer-grid">
+          <div className="footer-grid footer-grid--full">
             <div className="footer-identity">
               <Link to={homePath} className="footer-brand">
                 <BrandMark className="mark" />
                 RESETS
               </Link>
-              <p className="footer-tagline">
-                Tecnologia que conecta e transforma, feita por gente daqui de
-                Manaus.
+              <p className="footer-tagline">{site.tagline}</p>
+              <p className="footer-subcopy">
+                Desenvolvimento de sistemas, criação de sites, hardware, redes,
+                servidores e segurança eletrônica para empresas e
+                empreendedores.
               </p>
             </div>
-            <nav className="footer-nav" aria-label="Navegação do rodapé">
-              <p className="footer-col-title">Navegação</p>
+
+            <nav className="footer-nav" aria-label="Serviços da Resets">
+              <p className="footer-col-title">Serviços</p>
               <ul>
-                {navLinks.map(({ to, label }) => (
+                {serviceKeys.map((key) => (
+                  <li key={key}>
+                    <Link to={services[key].path}>{services[key].name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <nav className="footer-nav" aria-label="Institucional">
+              <p className="footer-col-title">Empresa</p>
+              <ul>
+                {companyLinks.map(({ to, label }) => (
                   <li key={to}>
                     <Link to={to}>{label}</Link>
                   </li>
                 ))}
               </ul>
             </nav>
+
             <div className="footer-contact">
               <p className="footer-col-title">Contato</p>
-              {links.map(({ href, label, icon, external }) => (
+              {contactLinks.map(({ href, label, icon, external, kind }) => (
                 <a
                   key={href}
                   href={href}
                   target={external ? '_blank' : undefined}
-                  rel={external ? 'noopener' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
+                  onClick={() => {
+                    if (kind === 'whatsapp') {
+                      trackEvent('whatsapp_click', { source: 'footer' });
+                    }
+                  }}
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -97,6 +130,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                   {label}
                 </a>
               ))}
+              <p className="footer-location-note">{site.location}</p>
             </div>
           </div>
         )}
@@ -106,9 +140,13 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             <span id="year" suppressHydrationWarning>
               {year}
             </span>{' '}
-            Resets Informática
+            {site.brandName} ({site.legalName}). Todos os direitos reservados.
           </span>
-          <span className="footer-location">Manaus, AM · Brasil</span>
+          <div className="footer-bottom-links">
+            <Link to={privacyPath}>Política de privacidade</Link>
+            <span aria-hidden="true">·</span>
+            <span className="footer-location">{site.location}</span>
+          </div>
         </div>
       </div>
     </footer>

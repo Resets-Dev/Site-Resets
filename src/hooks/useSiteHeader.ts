@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-const sections = ['home', 'servicos', 'sobre', 'processo', 'contato'];
+const sections = [
+  'home',
+  'servicos',
+  'projetos',
+  'fundadores',
+  'equipe',
+  'sobre',
+  'contato',
+];
 
 export function useSiteHeader(isHome: boolean, pathname: string) {
   const menu = useRef<HTMLElement>(null);
@@ -13,7 +21,7 @@ export function useSiteHeader(isHome: boolean, pathname: string) {
 
   useEffect(() => {
     setReady(true);
-    const media = window.matchMedia('(min-width: 721px)');
+    const media = window.matchMedia('(min-width: 861px)');
     const close = () => setOpen(false);
     function closeOutside(event: Event) {
       if (
@@ -38,7 +46,9 @@ export function useSiteHeader(isHome: boolean, pathname: string) {
         const scrollable =
           document.documentElement.scrollHeight - window.innerHeight;
         const ratio =
-          scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+          scrollable > 0
+            ? Math.min(1, Math.max(0, window.scrollY / scrollable))
+            : 0;
         progress.current.style.transform = `scaleX(${ratio})`;
       }
     };
@@ -68,7 +78,7 @@ export function useSiteHeader(isHome: boolean, pathname: string) {
         for (const entry of entries)
           if (entry.isIntersecting) setActive(entry.target.id);
       },
-      { rootMargin: '-15% 0px -55% 0px' },
+      { rootMargin: '-18% 0px -55% 0px' },
     );
     for (const id of sections) {
       const section = document.getElementById(id);

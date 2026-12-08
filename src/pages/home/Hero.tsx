@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { services, serviceKeys } from '../../config/services';
+import { quotePath, site } from '../../config/site';
+import { trackEvent } from '../../services/analytics';
 import { HeroArtwork } from './HeroArtwork';
-import { quotePath } from '../../config/site';
 
 export function Hero() {
   return (
@@ -17,30 +19,62 @@ export function Hero() {
           <div className="home-hero__copy">
             <p className="ds-kicker home-kicker home-hero__pill">
               <span className="home-hero__pill-dot" aria-hidden="true" />
-              Resets Informática · Manaus, AM
+              Resets · Tecnologia Empresarial · Manaus, AM
             </p>
             <h1 id="hero-title">
-              Tecnologia para o que <em>precisa funcionar.</em>
+              Sua empresa merece uma tecnologia que{' '}
+              <em>acompanha seu crescimento.</em>
             </h1>
             <p className="ds-lead">
-              Se o seu sistema trava, a sua rede cai ou o computador não aguenta
-              o dia a dia, a gente resolve. Sem enrolação e cumprindo prazos de
-              verdade.
+              Desenvolvemos sistemas, criamos experiências digitais e
+              estruturamos a tecnologia que mantém sua empresa funcionando.
             </p>
             <div className="home-actions">
-              <Link to={quotePath} className="btn btn-primary btn-glow">
-                Montar meu pedido <span aria-hidden="true">↗</span>
+              <Link
+                to={quotePath}
+                className="btn btn-primary btn-glow"
+                onClick={() => trackEvent('quote_start', { source: 'hero_cta' })}
+              >
+                Solicitar orçamento <span aria-hidden="true">↗</span>
               </Link>
-              <a href="#servicos" className="btn btn-glass">
-                Ver serviços <span aria-hidden="true">↓</span>
+              <a
+                href="#projetos"
+                className="btn btn-glass"
+                onClick={() =>
+                  trackEvent('project_view', { source: 'hero_projects_cta' })
+                }
+              >
+                Conhecer projetos <span aria-hidden="true">↓</span>
               </a>
             </div>
+            <ul
+              className="home-hero__areas"
+              aria-label="Principais áreas de atuação da Resets"
+            >
+              {serviceKeys.map((key) => (
+                <li key={key}>
+                  <Link
+                    to={services[key].path}
+                    className="home-hero__area-chip"
+                    onClick={() =>
+                      trackEvent('service_interact', {
+                        service: key,
+                        source: 'hero_chip',
+                      })
+                    }
+                  >
+                    <span className="home-hero__area-dot" aria-hidden="true" />
+                    {services[key].name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
         <div className="home-hero__line">
-          <p>Do digital ao seu espaço.</p>
+          <p>{site.tagline}</p>
           <a href="#servicos" className="ds-link">
-            Explore as soluções <span aria-hidden="true">↓</span>
+            Explorar soluções <span aria-hidden="true">↓</span>
           </a>
         </div>
       </div>
