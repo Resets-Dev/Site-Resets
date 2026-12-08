@@ -15,6 +15,7 @@
   display: flex;
   flex-direction: column;
   background: var(--color-canvas);
+  overflow-x: clip;
 }
 
 .site-shell > main {
@@ -1540,7 +1541,7 @@
 }
 
 /* ============================================================
-   RESPONSIVIDADE — NOVAS SEÇÕES E MÓDULOS
+   RESPONSIVIDADE — NOVAS SEÇÕES E MÓDULOS (Tablet & Mobile)
    ============================================================ */
 @media (width <= 1080px) {
   .portfolio-grid,
@@ -1570,20 +1571,202 @@
   }
 }
 
+/* Alinha menu hambúrguer ao breakpoint 860px (match com useSiteHeader) */
 @media (width <= 860px) {
-  .home-editorial > header nav.menu,
-  .site-shell > header nav.menu {
-    gap: 0.9rem;
+  header .menu-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 0.65rem;
+    border: 1px solid color-mix(in srgb, var(--color-white) 16%, transparent);
+    background: color-mix(in srgb, var(--color-panel) 36%, transparent);
+  }
+  header nav.menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch !important;
+    padding: 0.85rem var(--gutter) 1.35rem;
+    gap: 0.15rem !important;
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+    background: color-mix(in srgb, var(--color-canvas) 96%, transparent);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-blue-light) 22%, transparent);
+    box-shadow: 0 24px 48px -18px #000010f0;
+  }
+  header nav.menu.open {
+    display: flex;
+  }
+  header nav.menu a {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0.7rem 0.25rem;
+    font-size: 0.96rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-white) 7%, transparent);
+  }
+  header nav.menu a::after {
+    display: none;
+  }
+  header nav.menu .nav-contact {
+    justify-content: center;
+    margin-top: 0.75rem;
+    padding: 0.78rem 1.15rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-blue-light) 45%, transparent);
   }
 }
 
 @media (width <= 720px) {
-  .founder-card {
+  /* Hero mobile */
+  .home-hero__copy h1 {
+    max-width: 100%;
+    font-size: clamp(1.95rem, 1.15rem + 4.8vw, 2.85rem);
+    line-height: 1.02;
+  }
+  .home-hero__areas {
+    gap: 0.42rem;
+  }
+  .home-hero__area-chip {
+    font-size: 0.72rem;
+    padding: 0.36rem 0.7rem;
+  }
+
+  /* Serviços mobile */
+  .home-editorial .home-service-link {
+    padding: 1rem;
+    gap: 1rem;
+  }
+  .home-service-card__badge-float {
+    top: 0.55rem;
+    left: 0.55rem;
+    padding: 0.26rem 0.6rem;
+    font-size: 0.62rem;
+  }
+  .home-service-card__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .home-service-card__cta {
+    width: 100%;
+  }
+  .home-service-card__details-link {
+    justify-content: center;
+    padding-block: 0.35rem;
+  }
+
+  /* Portfólio mobile */
+  .portfolio-card__media {
+    padding: 0.75rem 0.75rem 0;
+  }
+  .portfolio-card__overlay-meta {
+    top: 1.25rem;
+    left: 1.25rem;
+    right: 1.25rem;
+  }
+  .portfolio-card__category {
+    font-size: 0.64rem;
+    padding: 0.25rem 0.62rem;
+  }
+  .portfolio-card__content {
+    padding: 1.15rem;
+    gap: 1rem;
+  }
+  .portfolio-card__case {
     grid-template-columns: 1fr;
   }
-  .portfolio-card__case,
-  .team-pillars,
-  .quote-review-grid,
+  .portfolio-card__actions {
+    flex-direction: column;
+  }
+  .portfolio-card__actions .btn {
+    width: 100%;
+  }
+
+  /* Fundadores mobile */
+  .founder-card {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+  .founder-card__portrait {
+    max-width: 20rem;
+    margin-inline: auto;
+  }
+  .founders-together {
+    padding: 1rem;
+  }
+  .founders-together .media-slot {
+    min-height: 12.5rem;
+  }
+
+  /* Equipe mobile */
+  .team-visual .media-slot {
+    min-height: 16rem;
+  }
+  .team-orbital {
+    width: 8.75rem;
+    height: 8.75rem;
+  }
+  .team-pillars {
+    grid-template-columns: 1fr;
+  }
+  .team-pillar-card {
+    padding: 1.15rem;
+  }
+
+  /* Depoimentos mobile */
+  .testimonials-empty {
+    padding: 1.25rem;
+  }
+  .testimonials-empty__actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .testimonials-empty__actions .btn {
+    width: 100%;
+  }
+
+  /* Serviço individual & Privacidade mobile */
+  .page-hero {
+    padding: 112px 0 48px;
+  }
+  .page-hero .hero-actions {
+    flex-direction: column;
+  }
+  .page-hero .hero-actions .btn,
+  .cta .hero-actions .btn {
+    width: 100%;
+  }
+  .legal-page,
+  .not-found-page,
+  .admin-page {
+    padding-top: 104px;
+    padding-bottom: 64px;
+  }
+
+  /* Orçamento mobile */
+  .quote-page {
+    padding-top: 104px;
+  }
+  .quote-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem 0.9rem;
+  }
+  .quote-review-grid {
+    grid-template-columns: 1fr;
+  }
+  .quote-message {
+    padding: 1rem;
+    font-size: 0.85rem;
+  }
+
+  /* Rodapé & WhatsApp flutuante mobile */
   .footer-grid--full {
     grid-template-columns: 1fr !important;
   }
@@ -1593,8 +1776,17 @@
   .floating-contact__label {
     display: none;
   }
+
+  /* Admin mobile */
   .admin-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-lead-controls {
+    width: 100%;
+  }
+  .admin-lead-controls select,
+  .admin-lead-controls .btn {
+    flex: 1 1 100%;
   }
 }
 
