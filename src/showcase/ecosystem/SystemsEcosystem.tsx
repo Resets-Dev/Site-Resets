@@ -50,6 +50,7 @@ export default function SystemsEcosystem({
   const productButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const activeOriginRef = useRef<HTMLButtonElement | null>(null);
   const sceneRef = useRef<EcosystemSceneController | null>(null);
+  const scenePaused = useRef(false);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const closingRef = useRef(false);
 
@@ -255,6 +256,9 @@ export default function SystemsEcosystem({
       sceneRef.current = createEcosystemScene(webglHostRef.current, () => {
         if (active) setSceneReady(true);
       });
+      sceneRef.current?.setPaused(scenePaused.current);
+    }).catch(() => {
+      // The CSS backdrop is available before the optional renderer loads.
     });
 
     return () => {
@@ -265,8 +269,9 @@ export default function SystemsEcosystem({
   }, []);
 
   // Pause background 3D rendering while GCI demo window is open on top
-  useEffect(() => {
-    sceneRef.current?.setPaused(Boolean(activeProduct));
+  useLayoutEffect(() => {
+    scenePaused.current = Boolean(activeProduct);
+    sceneRef.current?.setPaused(scenePaused.current);
   }, [activeProduct]);
 
   // Lock page scroll and wire ESC / resize while interactive ecosystem is open

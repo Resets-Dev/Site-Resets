@@ -1,6 +1,7 @@
-import { useMemo, useRef, type RefObject } from 'react';
+import { useMemo, useRef, type ComponentRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Html, QuadraticBezierLine } from '@react-three/drei';
+import { Html } from '@react-three/drei/web/Html.js';
+import { QuadraticBezierLine } from '@react-three/drei/core/QuadraticBezierLine.js';
 import * as THREE from 'three';
 import {
   siteContent,
@@ -19,6 +20,7 @@ interface ArrowPoseState {
 }
 
 interface NeuralSynapsesProps {
+  reducedMotion: boolean;
   theme: StudioTheme;
   panelOpen: boolean;
   hoveredNodeId: NeuralNodeId | null;
@@ -30,6 +32,7 @@ interface NeuralSynapsesProps {
 }
 
 interface SingleSynapseProps {
+  reducedMotion: boolean;
   node: NeuralNodeConfig;
   index: number;
   theme: StudioTheme;
@@ -84,6 +87,7 @@ function getNodeEndpoint(
 }
 
 function NeuralSynapseBranch({
+  reducedMotion,
   node,
   index,
   theme,
@@ -95,14 +99,13 @@ function NeuralSynapseBranch({
   onHoverNode,
   onSelectNode,
 }: SingleSynapseProps) {
-  const { viewport } = useThree();
+  const viewport = useThree((state) => state.viewport);
   const isMobile = viewport.width < 5.4;
   const isDark = theme === 'dark';
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const lineRef = useRef<any>(null);
+  const lineRef = useRef<ComponentRef<typeof QuadraticBezierLine>>(null);
   const originDotRef = useRef<THREE.Mesh>(null);
-  const pulseRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const pulsesRef = useRef<THREE.InstancedMesh>(null);
   const progressRef = useRef<number[]>(
     Array.from({ length: PULSES_PER_LINE }, (_, i) => (index * 0.23 + i * 0.5) % 1),
   );
@@ -111,6 +114,12 @@ function NeuralSynapseBranch({
     () => getNodeEndpoint(node.corner, viewport.width, viewport.height),
     [node.corner, viewport.width, viewport.height],
   );
+
+  const initialMid = useMemo<[number, number, number]>(
+    () => [(node.originAnchor[0] + end[0]) * 0.5, (node.originAnchor[1] + end[1]) * 0.5, 0.18],
+    [node, end],
+  );
+  const curveBendY = (node.corner.startsWith('top') ? 1 : -1) * (isMobile ? 0.22 : 0.42);
 
   // Vetores reutilizados no useFrame (zero alocações por frame)
   const startVec = useMemo(() => new THREE.Vector3(), []);
@@ -127,8 +136,10 @@ function NeuralSynapseBranch({
     [],
   );
   const pulsePoint = useMemo(() => new THREE.Vector3(), []);
+  const pulseMatrix = useMemo(() => new THREE.Matrix4(), []);
 
   useFrame((_, delta) => {
+    if (panelOpen) return;
     const dt = Math.min(delta, 0.05);
     const pose = arrowStateRef.current;
 
@@ -149,8 +160,6 @@ function NeuralSynapseBranch({
     endVec.set(end[0], end[1], end[2]);
 
     // Ponto de controle Bézier criando curva orgânica sináptica
-    const curveBendY =
-      node.corner.startsWith('top') ? (isMobile ? 0.22 : 0.42) : isMobile ? -0.22 : -0.42;
     midVec.set(
       (startVec.x + endVec.x) * 0.5,
       (startVec.y + endVec.y) * 0.5 + curveBendY,
@@ -165,29 +174,40 @@ function NeuralSynapseBranch({
       );
     }
 
-    if (lineRef.current?.setPoints) {
-      lineRef.current.setPoints(startVec, endVec, midVec);
-    }
-
     curve.v0.copy(startVec);
     curve.v1.copy(midVec);
     curve.v2.copy(endVec);
 
-    const pulseSpeed = isHovered ? 0.92 : 0.34;
+    const geometry = lineRef.current?.geometry;
+    if (geometry) {
+      // LineGeometry stores adjacent endpoints in one interleaved buffer.
+      const starts = geometry.getAttribute('instanceStart') as THREE.InterleavedBufferAttribute;
+      const ends = geometry.getAttribute('instanceEnd') as THREE.InterleavedBufferAttribute;
+      pulsePoint.copy(startVec);
+      for (let segment = 0; segment < starts.count; segment++) {
+        starts.setXYZ(segment, pulsePoint.x, pulsePoint.y, pulsePoint.z);
+        curve.getPoint((segment + 1) / starts.count, pulsePoint);
+        ends.setXYZ(segment, pulsePoint.x, pulsePoint.y, pulsePoint.z);
+      }
+      starts.data.needsUpdate = true;
+    }
 
+    const pulseSpeed = reducedMotion ? 0 : isHovered ? 0.92 : 0.34;
+
+    const pulses = pulsesRef.current;
+    if (!pulses) return;
     for (let i = 0; i < PULSES_PER_LINE; i++) {
       progressRef.current[i] = (progressRef.current[i] + dt * pulseSpeed) % 1;
-      const mesh = pulseRefs.current[i];
-      if (!mesh) continue;
       const p = progressRef.current[i];
       curve.getPoint(p, pulsePoint);
-      mesh.position.copy(pulsePoint);
 
       // Fade suave nas pontas da trajetória sináptica
       const edgeFade = Math.sin(p * Math.PI);
       const pulseScale = (isHovered ? 1.35 : 0.9) * (0.45 + 0.65 * edgeFade);
-      mesh.scale.setScalar(pulseScale);
+      pulseMatrix.makeScale(pulseScale, pulseScale, pulseScale).setPosition(pulsePoint);
+      pulses.setMatrixAt(i, pulseMatrix);
     }
+    pulses.instanceMatrix.needsUpdate = true;
   });
 
   const lineColor = isHovered || isActive
@@ -220,13 +240,10 @@ function NeuralSynapseBranch({
       {/* Linha curva Bézier conectando a seta ao card */}
       <QuadraticBezierLine
         ref={lineRef}
+        frustumCulled={false}
         start={node.originAnchor}
         end={end}
-        mid={[
-          (node.originAnchor[0] + end[0]) * 0.5,
-          (node.originAnchor[1] + end[1]) * 0.5,
-          0.18,
-        ]}
+        mid={initialMid}
         color={lineColor}
         lineWidth={isHovered || isActive ? 2.2 : 1.15}
         transparent
@@ -234,22 +251,15 @@ function NeuralSynapseBranch({
       />
 
       {/* Pulsos de luz (sinapses) viajando continuamente da seta até o nó */}
-      {Array.from({ length: PULSES_PER_LINE }).map((_, i) => (
-        <mesh
-          key={i}
-          ref={(el) => {
-            pulseRefs.current[i] = el;
-          }}
-        >
-          <sphereGeometry args={[0.032, 14, 14]} />
-          <meshStandardMaterial
-            color="#FFFFFF"
-            emissive={node.accentColor}
-            emissiveIntensity={isHovered ? 4.2 : 2.5}
-            toneMapped={false}
-          />
-        </mesh>
-      ))}
+      <instancedMesh ref={pulsesRef} args={[undefined, undefined, PULSES_PER_LINE]} frustumCulled={false}>
+        <sphereGeometry args={[0.032, 14, 14]} />
+        <meshStandardMaterial
+          color="#FFFFFF"
+          emissive={node.accentColor}
+          emissiveIntensity={isHovered ? 4.2 : 2.5}
+          toneMapped={false}
+        />
+      </instancedMesh>
 
       {/* Card interativo Glassmorphism posicionado na ponta exata da sinapse */}
       {!panelOpen && (
@@ -322,6 +332,7 @@ export function NeuralSynapses(props: NeuralSynapsesProps) {
       {siteContent.neuralNodes.map((node, index) => (
         <NeuralSynapseBranch
           key={node.id}
+          reducedMotion={props.reducedMotion}
           node={node}
           index={index}
           theme={props.theme}

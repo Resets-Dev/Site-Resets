@@ -21,7 +21,7 @@ export function useSoundFx(): SoundFx {
   const ctxRef = useRef<AudioContext | null>(null);
   const lastHoverRef = useRef(0);
   const mutedRef = useRef(muted);
-  mutedRef.current = muted;
+  const unmuteTimer = useRef(0);
 
   const ensureContext = useCallback((): AudioContext | null => {
     if (typeof window === 'undefined' || mutedRef.current) return null;
@@ -41,6 +41,7 @@ export function useSoundFx(): SoundFx {
 
   useEffect(() => {
     return () => {
+      window.clearTimeout(unmuteTimer.current);
       ctxRef.current?.close().catch(() => {});
       ctxRef.current = null;
     };
@@ -72,6 +73,10 @@ export function useSoundFx(): SoundFx {
 
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
       osc.start(now);
       osc.stop(now + duration + 0.01);
     },
@@ -112,17 +117,14 @@ export function useSoundFx(): SoundFx {
   }, [tone]);
 
   const toggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const next = !prev;
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(MUTE_KEY, next ? '1' : '0');
-      }
-      if (!next) {
-        mutedRef.current = false;
-        setTimeout(() => tone(520, 740, 0.06, 0.024, 'sine'), 10);
-      }
-      return next;
-    });
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    window.localStorage.setItem(MUTE_KEY, next ? '1' : '0');
+    window.clearTimeout(unmuteTimer.current);
+    if (!next) {
+      unmuteTimer.current = window.setTimeout(() => tone(520, 740, 0.06, 0.024, 'sine'), 10);
+    }
   }, [tone]);
 
   return {

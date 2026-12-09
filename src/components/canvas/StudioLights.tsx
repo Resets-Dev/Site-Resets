@@ -1,6 +1,6 @@
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
+import { createPortal, useFrame, useThree } from '@react-three/fiber';
+import { Lightformer } from '@react-three/drei/core/Lightformer.js';
 import * as THREE from 'three';
 import type { StudioTheme } from '../../hooks/useTheme';
 
@@ -105,52 +105,73 @@ export function StudioLights({
         decay={2}
       />
 
-      {/* Softboxes de estúdio procedurais (carregamento instantâneo offline) */}
-      <Environment resolution={256} frames={1}>
-        <group rotation={[-Math.PI / 4, -0.25, 0]}>
-          <Lightformer
-            form="rect"
-            intensity={isDark ? 2.8 : 3.2}
-            color="#FFFFFF"
-            position={[0, 5.5, 2.5]}
-            scale={[10, 4, 1]}
-            target={[0, 0, 0]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={isDark ? 2.2 : 2.4}
-            color="#93C5FD"
-            position={[-6, 1.8, 2]}
-            scale={[6, 6, 1]}
-            target={[0, 0, 0]}
-          />
-          <Lightformer
-            form="ring"
-            intensity={isDark ? 2.0 : 1.9}
-            color="#E0E7FF"
-            position={[5.5, -0.5, 3]}
-            scale={5.5}
-            target={[0, 0, 0]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={isDark ? 0.9 : 1.3}
-            color={isDark ? '#1E2A68' : '#CBD5E1'}
-            position={[0, -5, 0]}
-            scale={[12, 12, 1]}
-            target={[0, 0, 0]}
-          />
-        </group>
-      </Environment>
-
-      <ContactShadows
-        position={[0, -1.95, 0]}
-        opacity={isDark ? 0.35 : 0.22}
-        scale={9}
-        blur={2.6}
-        far={4.5}
-        color={isDark ? '#020410' : '#1E293B'}
-      />
+      <StudioEnvironment dark={isDark} />
     </>
   );
 }
+
+const StudioEnvironment = memo(function StudioEnvironment({ dark: isDark }: { dark: boolean }) {
+  const renderer = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const studio = useMemo(() => new THREE.Scene(), []);
+  const target = useMemo(
+    () => new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }),
+    [],
+  );
+  const camera = useMemo(() => new THREE.CubeCamera(0.1, 1000, target), [target]);
+
+  useLayoutEffect(() => () => target.dispose(), [target]);
+  useLayoutEffect(() => {
+    const previous = scene.environment;
+    const autoClear = renderer.autoClear;
+    renderer.autoClear = true;
+    try {
+      camera.update(renderer, studio);
+    } finally {
+      renderer.autoClear = autoClear;
+    }
+    scene.environment = target.texture;
+    return () => {
+      scene.environment = previous;
+    };
+  }, [camera, studio, target, renderer, scene, isDark]);
+
+  return createPortal(
+    /* Softboxes de estúdio procedurais */
+    <group rotation={[-Math.PI / 4, -0.25, 0]}>
+      <Lightformer
+        form="rect"
+        intensity={isDark ? 2.8 : 3.2}
+        color="#FFFFFF"
+        position={[0, 5.5, 2.5]}
+        scale={[10, 4, 1]}
+        target={[0, 0, 0]}
+      />
+      <Lightformer
+        form="rect"
+        intensity={isDark ? 2.2 : 2.4}
+        color="#93C5FD"
+        position={[-6, 1.8, 2]}
+        scale={[6, 6, 1]}
+        target={[0, 0, 0]}
+      />
+      <Lightformer
+        form="ring"
+        intensity={isDark ? 2.0 : 1.9}
+        color="#E0E7FF"
+        position={[5.5, -0.5, 3]}
+        scale={5.5}
+        target={[0, 0, 0]}
+      />
+      <Lightformer
+        form="rect"
+        intensity={isDark ? 0.9 : 1.3}
+        color={isDark ? '#1E2A68' : '#CBD5E1'}
+        position={[0, -5, 0]}
+        scale={[12, 12, 1]}
+        target={[0, 0, 0]}
+      />
+    </group>,
+    studio,
+  );
+});

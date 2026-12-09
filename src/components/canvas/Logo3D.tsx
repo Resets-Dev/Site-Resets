@@ -1,5 +1,6 @@
 import {
   Component,
+  lazy,
   Suspense,
   useEffect,
   useMemo,
@@ -8,7 +9,6 @@ import {
   type RefObject,
 } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { hasCustomLogoModel } from 'virtual:resets-media';
 import { siteContent, type NeuralNodeId } from '../../data/content';
@@ -17,6 +17,7 @@ import type { StudioTheme } from '../../hooks/useTheme';
 import { ProceduralLogo } from './ProceduralLogo';
 
 interface Logo3DProps {
+  reducedMotion: boolean;
   theme: StudioTheme;
   panelOpen: boolean;
   accentColor: string | null;
@@ -49,27 +50,10 @@ class ModelErrorBoundary extends Component<
   }
 }
 
-function CustomGltfLogo({ url }: { url: string }) {
-  const { scene } = useGLTF(url);
-
-  const normalized = useMemo(() => {
-    const clone = scene.clone(true);
-    const box = new THREE.Box3().setFromObject(clone);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-    const maxAxis = Math.max(size.x, size.y, size.z) || 1;
-    const scale = 2.35 / maxAxis;
-    clone.scale.setScalar(scale);
-    clone.position.copy(center).multiplyScalar(-scale);
-    return clone;
-  }, [scene]);
-
-  return <primitive object={normalized} />;
-}
+const CustomGltfLogo = lazy(() => import('./CustomGltfLogo'));
 
 export function Logo3D({
+  reducedMotion,
   theme,
   panelOpen,
   accentColor,
@@ -83,7 +67,7 @@ export function Logo3D({
 }: Logo3DProps) {
   const outerGroupRef = useRef<THREE.Group>(null);
   const floatGroupRef = useRef<THREE.Group>(null);
-  const { viewport } = useThree();
+  const viewport = useThree((state) => state.viewport);
   const readyFired = useRef(false);
 
   const hoveredNode = useMemo(
@@ -100,7 +84,7 @@ export function Logo3D({
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
+    const t = reducedMotion ? 0 : state.clock.elapsedTime;
     const isMobile = viewport.width < 5.4;
 
     if (outerGroupRef.current) {
@@ -152,10 +136,10 @@ export function Logo3D({
       // Inclinação suave: quando um nó neural está em hover, inclina na direção dele;
       // caso contrário, acompanha o mouse com inércia (parallax)
       const ptr = pointerRef.current;
-      let desiredRotX = isDragging ? 0 : -ptr.ny * 0.24;
-      let desiredRotY = isDragging ? 0 : ptr.nx * 0.32;
+      let desiredRotX = isDragging || reducedMotion ? 0 : -ptr.ny * 0.24;
+      let desiredRotY = isDragging || reducedMotion ? 0 : ptr.nx * 0.32;
 
-      if (hoveredNode && !isDragging) {
+      if (hoveredNode && !isDragging && !reducedMotion) {
         desiredRotX = hoveredNode.tiltTarget[0];
         desiredRotY = hoveredNode.tiltTarget[1];
       }
@@ -194,6 +178,7 @@ export function Logo3D({
 
   const fallback = (
     <ProceduralLogo
+      reducedMotion={reducedMotion}
       theme={theme}
       hovered={hovered}
       accentColor={accentColor}

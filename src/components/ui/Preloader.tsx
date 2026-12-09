@@ -15,6 +15,7 @@ export function Preloader({ sceneReady, theme, onComplete }: PreloaderProps) {
 
   useEffect(() => {
     let current = 0;
+    let completion = 0;
     const interval = window.setInterval(() => {
       const cap = sceneReady ? 100 : 88;
       const step = sceneReady ? Math.max(4, (100 - current) * 0.28) : 5;
@@ -23,14 +24,17 @@ export function Preloader({ sceneReady, theme, onComplete }: PreloaderProps) {
 
       if (current >= 100) {
         window.clearInterval(interval);
-        window.setTimeout(() => {
+        completion = window.setTimeout(() => {
           setVisible(false);
           onComplete();
         }, 240);
       }
     }, 32);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(completion);
+    };
   }, [sceneReady, onComplete]);
 
   const isDark = theme === 'dark';

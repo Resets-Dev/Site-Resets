@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -16,13 +17,8 @@ interface HudOverlayProps {
   onToggleTheme: () => void;
   activePanel: PanelId;
   onSelectPanel: (panel: PanelId) => void;
-  coords: { nx: number; ny: number };
+  readout: RefObject<HTMLDivElement | null>;
   sound: SoundFx;
-}
-
-function formatCoord(value: number) {
-  const sign = value >= 0 ? '+' : '-';
-  return `${sign}${Math.abs(value).toFixed(2)}`;
 }
 
 export function HudOverlay({
@@ -30,7 +26,7 @@ export function HudOverlay({
   onToggleTheme,
   activePanel,
   onSelectPanel,
-  coords,
+  readout,
   sound,
 }: HudOverlayProps) {
   const isDark = theme === 'dark';
@@ -70,7 +66,8 @@ export function HudOverlay({
               {siteContent.brand.name}
             </span>
             <span
-              className={`hidden font-mono text-[10px] tracking-[0.18em] sm:inline ${mutedText}`}
+              ref={readout}
+            className={`hidden font-mono text-[10px] tracking-[0.18em] sm:inline ${mutedText}`}
             >
               // NEURAL
             </span>
@@ -85,10 +82,11 @@ export function HudOverlay({
           </div>
 
           <div
+            ref={readout}
             className={`hidden font-mono text-[10px] tracking-[0.16em] tabular-nums md:block ${mutedText}`}
             aria-hidden="true"
           >
-            POS X {formatCoord(coords.nx)} · Y {formatCoord(coords.ny)}
+            POS X +0.00 · Y +0.00
           </div>
         </motion.div>
 

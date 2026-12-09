@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { AtmosphericBackdrop } from './components/ui/AtmosphericBackdrop';
 import { CustomCursor } from './components/ui/CustomCursor';
 import { HudOverlay } from './components/ui/HudOverlay';
@@ -27,11 +27,15 @@ const SceneCanvas = lazy(() =>
 export function App() {
   const { theme, toggleTheme } = useTheme();
   const sound = useSoundFx();
-  const { pointerRef, coords } = usePointerTracker();
+  const readout = useRef<HTMLDivElement>(null);
+  const pointerRef = usePointerTracker(readout);
 
   const [sceneReady, setSceneReady] = useState(false);
   const [preloaderDone, setPreloaderDone] = useState(false);
+  const markSceneReady = useCallback(() => setSceneReady(true), []);
+  const finishPreloader = useCallback(() => setPreloaderDone(true), []);
   const [activePanel, setActivePanel] = useState<PanelId>(null);
+  const activePanelRef = useRef<PanelId>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<NeuralNodeId | null>(null);
   const [systemAccent, setSystemAccent] = useState<string | null>(null);
   const [logoHovered, setLogoHovered] = useState(false);
@@ -73,12 +77,11 @@ export function App() {
 
   const handleSelectPanel = useCallback(
     (next: PanelId) => {
-      setActivePanel((current) => {
-        if (current !== next) {
-          sound.playPanelToggle(next !== null);
-        }
-        return next;
-      });
+      if (activePanelRef.current !== next) {
+        activePanelRef.current = next;
+        sound.playPanelToggle(next !== null);
+        setActivePanel(next);
+      }
       setHoveredNodeId(null);
       setSystemAccent(null);
     },
@@ -141,9 +144,9 @@ export function App() {
           sound={sound}
           onLogoHover={handleLogoHover}
           onHoverNode={setHoveredNodeId}
-          onSelectNode={(id) => handleSelectPanel(id)}
+          onSelectNode={handleSelectPanel}
           onDragChange={setIsDragging}
-          onSceneReady={() => setSceneReady(true)}
+          onSceneReady={markSceneReady}
         />
       </Suspense>
 
@@ -159,7 +162,7 @@ export function App() {
           onToggleTheme={toggleTheme}
           activePanel={activePanel}
           onSelectPanel={handleSelectPanel}
-          coords={coords}
+          readout={readout}
           sound={sound}
         />
 
@@ -303,7 +306,7 @@ export function App() {
       <Preloader
         sceneReady={sceneReady}
         theme={theme}
-        onComplete={() => setPreloaderDone(true)}
+        onComplete={finishPreloader}
       />
     </div>
   );

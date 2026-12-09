@@ -5,6 +5,7 @@ import type { StudioTheme } from '../../hooks/useTheme';
 import { dropOutline, letterCutouts, letterOutline } from './brandContours';
 
 interface ProceduralLogoProps {
+  reducedMotion: boolean;
   theme: StudioTheme;
   hovered: boolean;
   accentColor: string | null;
@@ -142,6 +143,7 @@ function createOfficialResetsGeometries() {
 }
 
 export function ProceduralLogo({
+  reducedMotion,
   theme,
   hovered,
   accentColor,
@@ -150,7 +152,7 @@ export function ProceduralLogo({
   const letterMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const orbitGroupRef = useRef<THREE.Group>(null);
   const satRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const targetEmissive = useRef(new THREE.Color('#3D4E9E'));
+  const targetEmissive = useMemo(() => new THREE.Color(accentColor ?? '#3D4E9E'), [accentColor]);
 
   const { shieldGeo, letterGeo } = useMemo(
     () => createOfficialResetsGeometries(),
@@ -178,7 +180,7 @@ export function ProceduralLogo({
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
+    const t = reducedMotion ? 0 : state.clock.elapsedTime;
 
     if (orbitGroupRef.current) {
       orbitGroupRef.current.rotation.y = t * 0.05;
@@ -193,15 +195,9 @@ export function ProceduralLogo({
       mesh.position.copy(tmpPos);
     });
 
-    if (accentColor) {
-      targetEmissive.current.set(accentColor);
-    } else {
-      targetEmissive.current.set('#3D4E9E');
-    }
-
     if (shieldMatRef.current) {
       shieldMatRef.current.emissive.lerp(
-        targetEmissive.current,
+        targetEmissive,
         1 - Math.exp(-5.5 * dt),
       );
       const desiredEmissive = hovered ? 0.28 : accentColor ? 0.2 : 0.1;

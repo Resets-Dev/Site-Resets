@@ -1,15 +1,20 @@
-import { useRef, useState, type RefObject } from 'react';
+import { Component, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei/core/OrbitControls.js';
+import { useReducedMotion } from 'framer-motion';
 import * as THREE from 'three';
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import type { NeuralNodeId } from '../../data/content';
+import { siteContent, type NeuralNodeId } from '../../data/content';
+import logo from '../../assets/brand/resets.png';
 import type { PointerCoords } from '../../hooks/usePointerTracker';
 import type { SoundFx } from '../../hooks/useSoundFx';
 import type { StudioTheme } from '../../hooks/useTheme';
 import { Logo3D } from './Logo3D';
 import { NeuralSynapses } from './NeuralSynapses';
+import { SceneLoop } from './SceneLoop';
+import { StudioShadow } from './StudioShadow';
 import { StudioLights } from './StudioLights';
+
+type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 
 interface SceneCanvasProps {
   theme: StudioTheme;
@@ -65,7 +70,62 @@ function CameraRig({
   return null;
 }
 
-export function SceneCanvas({
+class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+function StaticScene({ panelOpen, onSceneReady, onHoverNode, onSelectNode, sound, theme }: SceneCanvasProps) {
+  useEffect(onSceneReady, [onSceneReady]);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 grid place-items-center">
+      <img src={logo} alt="" className="w-[min(38vw,340px)] object-contain" />
+      {!panelOpen && (
+        <div className="absolute inset-x-[8%] inset-y-[28%] grid grid-cols-2 content-between justify-items-center">
+          {siteContent.neuralNodes.map((node) => (
+            <button
+              key={node.id}
+              type="button"
+              className={`pointer-events-auto rounded-xl border px-3 py-2 font-mono text-xs uppercase backdrop-blur-xl ${theme === 'dark' ? 'border-white/15 bg-[#070B1E]/72' : 'border-indigo-950/15 bg-white/74'}`}
+              onMouseEnter={() => {
+                sound.playHover();
+                onHoverNode(node.id);
+              }}
+              onMouseLeave={() => onHoverNode(null)}
+              onFocus={() => onHoverNode(node.id)}
+              onBlur={() => onHoverNode(null)}
+              onClick={() => {
+                sound.playClick();
+                onSelectNode(node.id);
+              }}
+            >
+              {node.index} / {node.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SceneCanvas(props: SceneCanvasProps) {
+  const fallback = <StaticScene {...props} />;
+  return (
+    <CanvasBoundary fallback={<div className="fixed inset-0 z-10">{fallback}</div>}>
+      <WebGLScene {...props} fallback={fallback} />
+    </CanvasBoundary>
+  );
+}
+
+function WebGLScene({
   theme,
   panelOpen,
   accentColor,
@@ -78,7 +138,8 @@ export function SceneCanvas({
   onSelectNode,
   onDragChange,
   onSceneReady,
-}: SceneCanvasProps) {
+  fallback,
+}: SceneCanvasProps & { fallback: ReactNode }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const arrowStateRef = useRef({
     offsetX: 0,
@@ -87,6 +148,12 @@ export function SceneCanvas({
     rotY: 0,
     scale: 1,
   });
+  const shadowCadence = useRef(1 / 30);
+  const [dpr, setDpr] = useState(() => Math.min(2, window.devicePixelRatio || 1));
+  const reducedMotion = Boolean(useReducedMotion());
+  const [contextRevision, setContextRevision] = useState(0);
+  const refreshLighting = useCallback(() => setContextRevision((revision) => revision + 1), []);
+  const [unavailable, setUnavailable] = useState(false);
   const [logoHovered, setLogoHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -101,7 +168,9 @@ export function SceneCanvas({
       data-cursor={isDragging ? 'grabbing' : logoHovered ? 'drag' : 'default'}
     >
       <Canvas
-        dpr={[1, 2]}
+        frameloop="never"
+        dpr={dpr}
+        style={unavailable ? { visibility: 'hidden' } : undefined}
         camera={{ position: [0, 0, 5.9], fov: 38, near: 0.1, far: 50 }}
         gl={{
           antialias: true,
@@ -115,13 +184,16 @@ export function SceneCanvas({
           onSceneReady();
         }}
       >
+        <SceneLoop onUnavailable={setUnavailable} onRestored={refreshLighting} onDpr={setDpr} shadowCadence={shadowCadence} />
         <StudioLights
+          key={contextRevision}
           theme={theme}
           accentColor={accentColor}
           logoHovered={logoHovered}
         />
 
         <Logo3D
+          reducedMotion={reducedMotion}
           theme={theme}
           panelOpen={panelOpen}
           accentColor={accentColor}
@@ -135,6 +207,7 @@ export function SceneCanvas({
         />
 
         <NeuralSynapses
+          reducedMotion={reducedMotion}
           theme={theme}
           panelOpen={panelOpen}
           hoveredNodeId={hoveredNodeId}
@@ -161,12 +234,14 @@ export function SceneCanvas({
             onDragChange(false);
           }}
         />
+        <StudioShadow dark={theme === 'dark'} dragging={isDragging} cadence={shadowCadence} />
         <CameraRig
           controlsRef={controlsRef}
           isDragging={isDragging}
           panelOpen={panelOpen}
         />
       </Canvas>
+      {unavailable && fallback}
     </div>
   );
 }
