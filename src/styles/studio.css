@@ -98,7 +98,7 @@
   background-color: rgba(128, 145, 210, 0.35);
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   .has-custom-cursor,
   .has-custom-cursor a,
   .has-custom-cursor button {
@@ -112,4 +112,8 @@
   .ambient-orb--cyan {
     animation: none;
   }
+}
+
+[data-panel-open] [data-scene-navigation] {
+  visibility: hidden;
 }

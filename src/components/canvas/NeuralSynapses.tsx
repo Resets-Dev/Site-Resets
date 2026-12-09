@@ -272,6 +272,7 @@ function NeuralSynapseBranch({
           <button
             type="button"
             data-cursor="pointer"
+            data-scene-navigation
             onMouseEnter={() => {
               sound.playHover();
               onHoverNode(node.id);

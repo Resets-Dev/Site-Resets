@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import type { StudioTheme } from '../../hooks/useTheme';
 
 type CursorVariant = 'default' | 'pointer' | 'drag' | 'grabbing';
@@ -19,13 +19,10 @@ export function CustomCursor({
   const [visible, setVisible] = useState(false);
   const [uiHover, setUiHover] = useState(false);
 
-  const mouseX = useMotionValue(-100);
-  const mouseY = useMotionValue(-100);
-  const smoothX = useSpring(mouseX, { stiffness: 460, damping: 34, mass: 0.4 });
-  const smoothY = useSpring(mouseY, { stiffness: 460, damping: 34, mass: 0.4 });
+  const position = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const media = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const media = window.matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)');
     const updateEnabled = () => setEnabled(media.matches);
     updateEnabled();
     media.addEventListener('change', updateEnabled);
@@ -35,30 +32,43 @@ export function CustomCursor({
   useEffect(() => {
     if (!enabled) return;
 
-    function onMove(event: PointerEvent) {
-      if (event.pointerType !== 'mouse') return;
-      mouseX.set(event.clientX);
-      mouseY.set(event.clientY);
-      setVisible(true);
+    let inside = false;
+    let interactive = false;
 
-      const target = event.target as HTMLElement | null;
-      const interactive = target?.closest(
+    function onMove(event: PointerEvent) {
+      if (event.pointerType !== 'mouse' || !position.current) return;
+      position.current.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+      if (!inside) {
+        inside = true;
+        setVisible(true);
+      }
+    }
+
+    function onOver(event: PointerEvent) {
+      if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+      const next = Boolean(event.target.closest(
         'a, button, input, textarea, [data-cursor="pointer"]',
-      );
-      setUiHover(Boolean(interactive));
+      ));
+      if (interactive !== next) {
+        interactive = next;
+        setUiHover(next);
+      }
     }
 
     function onLeave() {
+      inside = false;
       setVisible(false);
     }
 
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerover', onOver, { passive: true });
     document.addEventListener('mouseleave', onLeave);
     return () => {
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerover', onOver);
       document.removeEventListener('mouseleave', onLeave);
     };
-  }, [enabled, mouseX, mouseY]);
+  }, [enabled]);
 
   if (!enabled) return null;
 
@@ -82,7 +92,8 @@ export function CustomCursor({
     <motion.div
       aria-hidden="true"
       className="pointer-events-none fixed top-0 left-0 z-[100] hidden md:block"
-      style={{ x: smoothX, y: smoothY }}
+      ref={position}
+      initial={false}
       animate={{ opacity: visible ? 1 : 0 }}
       transition={{ duration: 0.16 }}
     >

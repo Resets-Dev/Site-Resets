@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const MUTE_KEY = 'resets_sound_muted';
 
@@ -127,7 +127,7 @@ export function useSoundFx(): SoundFx {
     }
   }, [tone]);
 
-  return {
+  return useMemo(() => ({
     muted,
     toggleMute,
     playHover,
@@ -135,5 +135,5 @@ export function useSoundFx(): SoundFx {
     playLogoHover,
     playPanelToggle,
     playThemeToggle,
-  };
+  }), [muted, toggleMute, playHover, playClick, playLogoHover, playPanelToggle, playThemeToggle]);
 }

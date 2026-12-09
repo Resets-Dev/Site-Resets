@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { AtmosphericBackdrop } from './components/ui/AtmosphericBackdrop';
 import { CustomCursor } from './components/ui/CustomCursor';
 import { HudOverlay } from './components/ui/HudOverlay';
@@ -123,9 +123,18 @@ export function App() {
   const activeNodeId: NeuralNodeId | null =
     activePanel && activePanel !== 'contato' ? activePanel : null;
 
+  const scene = useDeferredValue(useMemo(() => ({
+    theme,
+    panelOpen: activePanel !== null,
+    accentColor: effectiveAccent,
+    hoveredNodeId,
+    activeNodeId,
+  }), [theme, activePanel, effectiveAccent, hoveredNodeId, activeNodeId]));
+
   return (
     <div
-      className={`has-custom-cursor relative h-dvh w-screen overflow-hidden transition-colors duration-500 ${
+      data-panel-open={activePanel !== null ? '' : undefined}
+      className={`${preloaderDone ? 'has-custom-cursor' : ''} relative h-dvh w-screen overflow-hidden transition-colors duration-500 ${
         isDark ? 'text-[#F2F5FF]' : 'text-[#0B1024]'
       }`}
     >
@@ -135,11 +144,7 @@ export function App() {
       {/* Cena WebGL 3D (Seta de Reset chanfrada + Órbitas + Rede Neural Bézier) */}
       <Suspense fallback={null}>
         <SceneCanvas
-          theme={theme}
-          panelOpen={activePanel !== null}
-          accentColor={effectiveAccent}
-          hoveredNodeId={hoveredNodeId}
-          activeNodeId={activeNodeId}
+          {...scene}
           pointerRef={pointerRef}
           sound={sound}
           onLogoHover={handleLogoHover}

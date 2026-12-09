@@ -2,11 +2,18 @@ import { useEffect, type RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
 
 const profiles = [
-  { scale: 1, fps: 60, shadowFps: 30 }, // Ultra
-  { scale: 0.85, fps: 60, shadowFps: 30 }, // Alta
-  { scale: 0.72, fps: 60, shadowFps: 20 }, // Adaptativa
-  { scale: 0.65, fps: 30, shadowFps: 15 }, // Compatibilidade
+  { scale: 1, fps: 60, shadowFps: 30 },
+  { scale: 0.85, fps: 60, shadowFps: 30 },
+  { scale: 0.72, fps: 45, shadowFps: 20 },
+  { scale: 0.65, fps: 30, shadowFps: 15 },
 ] as const;
+const compatibility = profiles.length - 1;
+
+function usesSoftwareRendering(context: WebGLRenderingContext | WebGL2RenderingContext) {
+  const extension = context.getExtension('WEBGL_debug_renderer_info');
+  const name = extension ? context.getParameter(extension.UNMASKED_RENDERER_WEBGL) : '';
+  return /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(String(name));
+}
 
 export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
   onUnavailable: (lost: boolean) => void;
@@ -20,67 +27,111 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
 
   useEffect(() => {
     const canvas = renderer.domElement;
-    let profile = 0;
+    const context = renderer.getContext();
+    let lost = context.isContextLost();
+    let profile = !lost && usesSoftwareRendering(context) ? compatibility : 0;
     let frame = 0;
     let fallbackTimer = 0;
     let previous = 0;
     let lastDraw = 0;
+    let nextDraw = 0;
     let elapsed = store().clock.elapsedTime;
     let average = 1000 / 60;
+    let renderAverage = 0;
+    let spikes = 0;
     let slowFor = 0;
     let fastFor = 0;
-    let settleUntil = performance.now() + 1800;
-    let lost = renderer.getContext().isContextLost();
+    let settleUntil = 0;
     let nativeDpr = 0;
+    let uiPending = false;
+    let delayedInputUntil = 0;
+    let recoveryDelay = 10_000;
+    let lastUpgrade = -Infinity;
 
     function resize() {
       nativeDpr = window.devicePixelRatio || 1;
       const { scale, shadowFps } = profiles[profile];
       shadowCadence.current = 1 / shadowFps;
       const { size } = store();
-      const maxBuffer = renderer.capabilities.maxTextureSize;
-      const limit = maxBuffer / Math.max(1, size.width, size.height);
-      const ratio = Math.min(nativeDpr, limit, Math.max(1, Math.min(2, nativeDpr) * scale));
-      onDpr(ratio);
+      const limit = renderer.capabilities.maxTextureSize / Math.max(1, size.width, size.height);
+      onDpr(Math.min(nativeDpr, limit, Math.max(1, Math.min(2, nativeDpr) * scale)));
+    }
+
+    function adapt(now: number, interval: number) {
+      if (interval <= 0) return;
+      const sample = Math.min(interval, 100);
+      average += (sample - average) * 0.12;
+      spikes = sample >= 42 ? spikes + 1 : Math.max(0, spikes - 1);
+      if (now < settleUntil) return;
+
+      const overloaded = average > 22 || renderAverage > 12;
+      slowFor = overloaded ? slowFor + sample : 0;
+      fastFor = average < 19 && renderAverage < 7 ? fastFor + sample : 0;
+
+      const inputPressure = now < delayedInputUntil && (average > 21 || renderAverage > 8);
+      if (profile < compatibility && (spikes >= 3 || slowFor >= 650 || inputPressure)) {
+        if (now - lastUpgrade < 3500) recoveryDelay = Math.min(recoveryDelay * 2, 60_000);
+        profile++;
+      } else if (profile > 0 && fastFor >= recoveryDelay) {
+        profile--;
+        lastUpgrade = now;
+      } else {
+        return;
+      }
+
+      slowFor = 0;
+      fastFor = 0;
+      spikes = 0;
+      settleUntil = now + 750;
+      nextDraw = 0;
+      resize();
     }
 
     function draw(now: number) {
       frame = 0;
       if (lost || document.hidden) return;
-
-      const interval = previous ? now - previous : 0;
-      previous = now;
-      if (now >= settleUntil && interval > 0) {
-        average += (Math.min(interval, 100) - average) * 0.075;
-        slowFor = average > 22 ? slowFor + interval : 0;
-        fastFor = average < (profile === 3 ? 34 : 18) ? fastFor + interval : 0;
-        if (profile < profiles.length - 1 && slowFor > 1500) {
-          profile++;
-          resize();
-          resetSampling(now, 3500);
-        } else if (profile > 0 && fastFor > 12000) {
-          profile--;
-          resize();
-          resetSampling(now, 5500);
-        }
-      }
-
-      if (nativeDpr !== (window.devicePixelRatio || 1)) resize();
-      // Keep display cadence on fast devices and skip alternating refreshes
-      // only when the compatibility profile needs to target 30 FPS.
-      if (profile !== 3 || !lastDraw || now - lastDraw >= 1000 / profiles[profile].fps - 1) {
-        elapsed += lastDraw ? Math.min((now - lastDraw) / 1000, 0.05) : 1 / 60;
-        lastDraw = now;
-        advance(elapsed, false);
-      }
       frame = requestAnimationFrame(draw);
+
+      if (previous) adapt(now, now - previous);
+      previous = now;
+      if (nativeDpr !== (window.devicePixelRatio || 1)) resize();
+
+      // Leave the next paint to a pending DOM click, tap or keyboard action.
+      // Pointer movement and canvas drags do not suspend scene updates.
+      if (uiPending) {
+        uiPending = false;
+        return;
+      }
+
+      const fps = profiles[profile].fps;
+      const period = 1000 / fps;
+      if (nextDraw && now < nextDraw - 1) return;
+      nextDraw = nextDraw ? Math.max(now + 1, nextDraw + period) : now + period;
+
+      const interval = lastDraw ? now - lastDraw : 0;
+      elapsed += interval ? Math.min(interval / 1000, 0.05) : 1 / 60;
+      lastDraw = now;
+      const started = performance.now();
+      advance(elapsed, false);
+      const finished = performance.now();
+      const duration = finished - started;
+      // A slow submission can consume the whole frame budget. Leave a
+      // paint opportunity before the next one on persistently overloaded renderers.
+      if (profile === compatibility && duration > 18) {
+        nextDraw = Math.max(nextDraw, finished + Math.min(32, duration / 2));
+      }
+      renderAverage += (Math.min(duration, 100) - renderAverage) * 0.18;
     }
 
-    function resetSampling(now: number, delay: number) {
-      average = 1000 / 60;
-      slowFor = 0;
-      fastFor = 0;
-      settleUntil = now + delay;
+    function prioritizeUi(event: Event) {
+      const escape = event instanceof KeyboardEvent && event.key === 'Escape';
+      const control = event.target instanceof Element &&
+        event.target.closest('button, a, input, textarea, select, summary, [role="button"], [role="dialog"]');
+      if (!escape && !control) return;
+      uiPending = true;
+      const now = performance.now();
+      if (now - event.timeStamp >= 42) delayedInputUntil = now + 400;
+
     }
 
     function sync() {
@@ -88,7 +139,15 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
       frame = 0;
       previous = 0;
       lastDraw = 0;
-      resetSampling(performance.now(), 1800);
+      nextDraw = 0;
+      average = 1000 / 60;
+      renderAverage = 0;
+      uiPending = false;
+      delayedInputUntil = 0;
+      slowFor = 0;
+      fastFor = 0;
+      spikes = 0;
+      settleUntil = performance.now() + 500;
       if (!lost && !document.hidden) {
         resize();
         frame = requestAnimationFrame(draw);
@@ -106,6 +165,7 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
     function restore() {
       window.clearTimeout(fallbackTimer);
       lost = false;
+      if (usesSoftwareRendering(context)) profile = compatibility;
       onUnavailable(false);
       onRestored();
       sync();
@@ -114,6 +174,8 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', restore);
     document.addEventListener('visibilitychange', sync);
+    const input = ['pointerdown', 'click', 'keydown'];
+    input.forEach((event) => document.addEventListener(event, prioritizeUi, { capture: true, passive: true }));
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     if (lost) onLost();
@@ -124,6 +186,7 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
       window.clearTimeout(fallbackTimer);
       observer.disconnect();
       document.removeEventListener('visibilitychange', sync);
+      input.forEach((event) => document.removeEventListener(event, prioritizeUi, true));
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', restore);
     };

@@ -147,7 +147,8 @@ export function Logo3D({
       const idleSpinY = hoveredNode ? 0 : Math.sin(t * 0.48) * 0.14;
       const idleRollZ = Math.cos(t * 0.36) * 0.04;
 
-      const rotEase = 1 - Math.exp(-5.0 * dt);
+      const directInput = !reducedMotion && !isDragging && !hoveredNode;
+      const rotEase = 1 - Math.exp(-(directInput ? 11 : 5) * dt);
       floatGroupRef.current.rotation.x = THREE.MathUtils.lerp(
         floatGroupRef.current.rotation.x,
         desiredRotX,
@@ -161,7 +162,7 @@ export function Logo3D({
       floatGroupRef.current.rotation.z = THREE.MathUtils.lerp(
         floatGroupRef.current.rotation.z,
         idleRollZ,
-        rotEase,
+        1 - Math.exp(-5 * dt),
       );
 
       // Compartilha pose em tempo real com as sinapses neurais 3D

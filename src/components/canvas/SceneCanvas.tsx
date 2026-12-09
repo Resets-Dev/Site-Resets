@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { Component, memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei/core/OrbitControls.js';
 import { useReducedMotion } from 'framer-motion';
@@ -11,6 +11,7 @@ import type { StudioTheme } from '../../hooks/useTheme';
 import { Logo3D } from './Logo3D';
 import { NeuralSynapses } from './NeuralSynapses';
 import { SceneLoop } from './SceneLoop';
+import { sceneEvents } from './sceneEvents';
 import { StudioShadow } from './StudioShadow';
 import { StudioLights } from './StudioLights';
 
@@ -62,7 +63,7 @@ function CameraRig({
           originVec.current,
           1 - Math.exp(-2.4 * dt),
         );
-        controlsRef.current.update();
+        camera.lookAt(controlsRef.current.target);
       }
     }
   });
@@ -94,6 +95,7 @@ function StaticScene({ panelOpen, onSceneReady, onHoverNode, onSelectNode, sound
             <button
               key={node.id}
               type="button"
+              data-scene-navigation
               className={`pointer-events-auto rounded-xl border px-3 py-2 font-mono text-xs uppercase backdrop-blur-xl ${theme === 'dark' ? 'border-white/15 bg-[#070B1E]/72' : 'border-indigo-950/15 bg-white/74'}`}
               onMouseEnter={() => {
                 sound.playHover();
@@ -116,14 +118,14 @@ function StaticScene({ panelOpen, onSceneReady, onHoverNode, onSelectNode, sound
   );
 }
 
-export function SceneCanvas(props: SceneCanvasProps) {
+export const SceneCanvas = memo(function SceneCanvas(props: SceneCanvasProps) {
   const fallback = <StaticScene {...props} />;
   return (
     <CanvasBoundary fallback={<div className="fixed inset-0 z-10">{fallback}</div>}>
       <WebGLScene {...props} fallback={fallback} />
     </CanvasBoundary>
   );
-}
+});
 
 function WebGLScene({
   theme,
@@ -157,7 +159,10 @@ function WebGLScene({
   const [logoHovered, setLogoHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
+  const latestHover = useRef(false);
   const handleHoverChange = (next: boolean) => {
+    if (latestHover.current === next) return;
+    latestHover.current = next;
     setLogoHovered(next);
     onLogoHover(next);
   };
@@ -169,6 +174,7 @@ function WebGLScene({
     >
       <Canvas
         frameloop="never"
+        events={sceneEvents}
         dpr={dpr}
         style={unavailable ? { visibility: 'hidden' } : undefined}
         camera={{ position: [0, 0, 5.9], fov: 38, near: 0.1, far: 50 }}
@@ -223,7 +229,7 @@ function WebGLScene({
           enableZoom={false}
           enablePan={false}
           enableDamping
-          dampingFactor={0.055}
+          dampingFactor={isDragging ? 0.24 : 0.09}
           rotateSpeed={0.85}
           onStart={() => {
             setIsDragging(true);
