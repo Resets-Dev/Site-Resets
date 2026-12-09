@@ -1,0 +1,156 @@
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
+import * as THREE from 'three';
+import type { StudioTheme } from '../../hooks/useTheme';
+
+interface StudioLightsProps {
+  theme: StudioTheme;
+  accentColor: string | null;
+  logoHovered: boolean;
+}
+
+const DEFAULT_DARK_ACCENT = new THREE.Color('#60A5FA');
+const DEFAULT_LIGHT_ACCENT = new THREE.Color('#4A5EC2');
+
+export function StudioLights({
+  theme,
+  accentColor,
+  logoHovered,
+}: StudioLightsProps) {
+  const accentLightRef = useRef<THREE.PointLight>(null);
+  const rimLightRef = useRef<THREE.DirectionalLight>(null);
+  const targetColor = useRef(new THREE.Color('#60A5FA'));
+
+  useFrame(({ scene }, delta) => {
+    // Mantém o canvas WebGL transparente para revelar o fundo atmosférico desfocado
+    if (scene.background !== null) {
+      scene.background = null;
+    }
+
+    const dt = Math.min(delta, 0.05);
+
+    if (accentColor) {
+      targetColor.current.set(accentColor);
+    } else {
+      targetColor.current.copy(
+        theme === 'dark' ? DEFAULT_DARK_ACCENT : DEFAULT_LIGHT_ACCENT,
+      );
+    }
+
+    if (accentLightRef.current) {
+      accentLightRef.current.color.lerp(
+        targetColor.current,
+        1 - Math.exp(-6 * dt),
+      );
+      const desiredIntensity = accentColor
+        ? theme === 'dark'
+          ? 24
+          : 15
+        : logoHovered
+          ? theme === 'dark'
+            ? 18
+            : 12
+          : theme === 'dark'
+            ? 12
+            : 7;
+      accentLightRef.current.intensity = THREE.MathUtils.lerp(
+        accentLightRef.current.intensity,
+        desiredIntensity,
+        1 - Math.exp(-5 * dt),
+      );
+    }
+
+    if (rimLightRef.current) {
+      rimLightRef.current.color.lerp(
+        targetColor.current,
+        1 - Math.exp(-4 * dt),
+      );
+    }
+  });
+
+  const isDark = theme === 'dark';
+
+  return (
+    <>
+      <ambientLight intensity={isDark ? 0.55 : 0.95} color="#DCE6FF" />
+
+      {/* Key studio light destacando a face frontal e chanfros */}
+      <directionalLight
+        position={[-3.8, 5.2, 5.4]}
+        intensity={isDark ? 2.6 : 2.9}
+        color="#FFFFFF"
+      />
+
+      {/* Rim light azul/branco recortando as bordas chanfradas da seta */}
+      <directionalLight
+        ref={rimLightRef}
+        position={[4.6, 1.8, -2.5]}
+        intensity={isDark ? 2.4 : 1.7}
+        color="#93C5FD"
+      />
+
+      <directionalLight
+        position={[0.5, -4.5, 2.5]}
+        intensity={isDark ? 0.85 : 0.9}
+        color="#6366F1"
+      />
+
+      {/* Luz de destaque interativa que responde ao hover dos nós/sistemas */}
+      <pointLight
+        ref={accentLightRef}
+        position={[2.2, 1.5, 2.8]}
+        intensity={isDark ? 12 : 7}
+        distance={14}
+        decay={2}
+      />
+
+      {/* Softboxes de estúdio procedurais (carregamento instantâneo offline) */}
+      <Environment resolution={256} frames={1}>
+        <group rotation={[-Math.PI / 4, -0.25, 0]}>
+          <Lightformer
+            form="rect"
+            intensity={isDark ? 2.8 : 3.2}
+            color="#FFFFFF"
+            position={[0, 5.5, 2.5]}
+            scale={[10, 4, 1]}
+            target={[0, 0, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={isDark ? 2.2 : 2.4}
+            color="#93C5FD"
+            position={[-6, 1.8, 2]}
+            scale={[6, 6, 1]}
+            target={[0, 0, 0]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={isDark ? 2.0 : 1.9}
+            color="#E0E7FF"
+            position={[5.5, -0.5, 3]}
+            scale={5.5}
+            target={[0, 0, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={isDark ? 0.9 : 1.3}
+            color={isDark ? '#1E2A68' : '#CBD5E1'}
+            position={[0, -5, 0]}
+            scale={[12, 12, 1]}
+            target={[0, 0, 0]}
+          />
+        </group>
+      </Environment>
+
+      <ContactShadows
+        position={[0, -1.95, 0]}
+        opacity={isDark ? 0.35 : 0.22}
+        scale={9}
+        blur={2.6}
+        far={4.5}
+        color={isDark ? '#020410' : '#1E293B'}
+      />
+    </>
+  );
+}

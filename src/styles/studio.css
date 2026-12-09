@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "./fonts.css";
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[data-theme="dark"] body {
+    background-color: #050716;
+    color: #f2f5ff;
+    color-scheme: dark;
+  }
+
+  html[data-theme="light"] body {
+    background-color: #edf0f7;
+    color: #0b1024;
+    color-scheme: light;
+  }
+
+  ::selection {
+    background-color: #4a5ec2;
+    color: #ffffff;
+  }
+}
+
+/* Slow atmospheric breathing animation for blurred ambient mesh layers */
+@keyframes ambient-breathe-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(5%, 4%, 0) scale(1.1);
+  }
+}
+
+@keyframes ambient-breathe-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(-4%, -5%, 0) scale(0.95);
+  }
+}
+
+@keyframes ambient-breathe-c {
+  0% {
+    transform: translate3d(-50%, 0, 0) scale(0.96);
+  }
+  100% {
+    transform: translate3d(-46%, 6%, 0) scale(1.08);
+  }
+}
+
+.ambient-orb--indigo {
+  animation: ambient-breathe-a 18s ease-in-out infinite alternate;
+}
+
+.ambient-orb--violet {
+  animation: ambient-breathe-b 22s ease-in-out infinite alternate;
+}
+
+.ambient-orb--cyan {
+  animation: ambient-breathe-c 16s ease-in-out infinite alternate;
+}
+
+/* Custom discreet scrollbar inside drawers */
+.panel-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 145, 210, 0.35) transparent;
+}
+
+.panel-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.panel-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.panel-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgba(128, 145, 210, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .has-custom-cursor,
+  .has-custom-cursor a,
+  .has-custom-cursor button {
+    cursor: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb--indigo,
+  .ambient-orb--violet,
+  .ambient-orb--cyan {
+    animation: none;
+  }
+}

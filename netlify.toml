@@ -5,22 +5,9 @@
 [build.environment]
   NODE_VERSION = "24"
 
-[build.processing.html]
-  pretty_urls = false
-
 [[redirects]]
-  from = "/orcamento"
-  to = "/orcamento.html"
-  status = 200
-
-[[redirects]]
-  from = "/privacidade"
-  to = "/privacidade.html"
-  status = 200
-
-[[redirects]]
-  from = "/admin"
-  to = "/admin.html"
+  from = "/*"
+  to = "/index.html"
   status = 200
 
 [[headers]]

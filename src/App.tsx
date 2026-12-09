@@ -1,113 +1,312 @@
-import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
-import { RouteMotion } from './components/RouteMotion';
-import { services, serviceKeys } from './config/services';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { AtmosphericBackdrop } from './components/ui/AtmosphericBackdrop';
+import { CustomCursor } from './components/ui/CustomCursor';
+import { HudOverlay } from './components/ui/HudOverlay';
+import { PanelShell } from './components/ui/PanelShell';
+import { Preloader } from './components/ui/Preloader';
+import { AboutPanel } from './components/ui/panels/AboutPanel';
+import { ContactPanel } from './components/ui/panels/ContactPanel';
+import { ServicesPanel } from './components/ui/panels/ServicesPanel';
+import { SystemsPanel } from './components/ui/panels/SystemsPanel';
 import {
-  adminPath,
-  homePath,
-  privacyPath,
-  quotePath,
-  site,
-} from './config/site';
-import { SiteLayout } from './layouts/SiteLayout';
-import { HomePage } from './pages/HomePage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { QuotePage } from './pages/QuotePage';
-import { ServicePage } from './pages/ServicePage';
+  siteContent,
+  type NeuralNodeId,
+  type PanelId,
+  type SystemItem,
+} from './data/content';
+import { usePointerTracker } from './hooks/usePointerTracker';
+import { useSoundFx } from './hooks/useSoundFx';
+import { useTheme } from './hooks/useTheme';
 
-const AdminPage = lazy(() =>
-  import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })),
+const SceneCanvas = lazy(() =>
+  import('./components/canvas/SceneCanvas').then((m) => ({
+    default: m.SceneCanvas,
+  })),
 );
 
-const DesignLab = import.meta.env.DEV
-  ? lazy(() => import('./design-lab/DesignLab'))
-  : null;
-
 export function App() {
+  const { theme, toggleTheme } = useTheme();
+  const sound = useSoundFx();
+  const { pointerRef, coords } = usePointerTracker();
+
+  const [sceneReady, setSceneReady] = useState(false);
+  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [activePanel, setActivePanel] = useState<PanelId>(null);
+  const [hoveredNodeId, setHoveredNodeId] = useState<NeuralNodeId | null>(null);
+  const [systemAccent, setSystemAccent] = useState<string | null>(null);
+  const [logoHovered, setLogoHovered] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const [contactPreset, setContactPreset] = useState<{
+    type?: string;
+    message?: string;
+  }>({});
+
+  const hoveredNodeAccent = useMemo(() => {
+    if (!hoveredNodeId) return null;
+    return (
+      siteContent.neuralNodes.find((n) => n.id === hoveredNodeId)
+        ?.accentColor ?? null
+    );
+  }, [hoveredNodeId]);
+
+  const effectiveAccent = systemAccent ?? hoveredNodeAccent;
+
+  const currentMeta = useMemo(() => {
+    if (!activePanel) return null;
+    if (activePanel === 'contato') {
+      return {
+        index: '05',
+        title: 'Iniciar Projeto',
+        subtitle:
+          'Descreva seu desafio e continue diretamente no WhatsApp da nossa equipe.',
+      };
+    }
+    const node = siteContent.neuralNodes.find((n) => n.id === activePanel);
+    if (!node) return null;
+    return {
+      index: node.index,
+      title: node.panelTitle,
+      subtitle: node.panelSubtitle,
+    };
+  }, [activePanel]);
+
+  const handleSelectPanel = useCallback(
+    (next: PanelId) => {
+      setActivePanel((current) => {
+        if (current !== next) {
+          sound.playPanelToggle(next !== null);
+        }
+        return next;
+      });
+      setHoveredNodeId(null);
+      setSystemAccent(null);
+    },
+    [sound],
+  );
+
+  const handleLogoHover = useCallback(
+    (hovered: boolean) => {
+      setLogoHovered(hovered);
+      if (hovered) sound.playLogoHover();
+    },
+    [sound],
+  );
+
+  const handleRequestDemo = useCallback(
+    (system: SystemItem) => {
+      setContactPreset({
+        type: 'Solicitar Demo de Sistema',
+        message: `Olá! Gostaria de agendar uma demonstração do sistema ${system.name}.`,
+      });
+      setSystemAccent(null);
+      handleSelectPanel('contato');
+    },
+    [handleSelectPanel],
+  );
+
+  const handleRequestQuote = useCallback(
+    (projectChip: string, serviceTitle: string) => {
+      setContactPreset({
+        type: projectChip,
+        message: `Olá! Gostaria de solicitar um orçamento para ${serviceTitle}.`,
+      });
+      handleSelectPanel('contato');
+    },
+    [handleSelectPanel],
+  );
+
+  const isDark = theme === 'dark';
+  const activeNodeId: NeuralNodeId | null =
+    activePanel && activePanel !== 'contato' ? activePanel : null;
+
   return (
-    <>
-      <Routes>
-        {DesignLab && (
-          <Route
-            path="/design-lab"
-            element={
-              <Suspense fallback={null}>
-                <DesignLab />
-              </Suspense>
-            }
-          />
-        )}
+    <div
+      className={`has-custom-cursor relative h-dvh w-screen overflow-hidden transition-colors duration-500 ${
+        isDark ? 'text-[#F2F5FF]' : 'text-[#0B1024]'
+      }`}
+    >
+      {/* Fundo espacial atmosférico (#050716 + 3 camadas desfocadas respirando + grid 4%) */}
+      <AtmosphericBackdrop theme={theme} accentColor={effectiveAccent} />
 
-        <Route element={<SiteLayout variant="home" {...site.home} />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path={homePath} element={<HomePage />} />
-        </Route>
-
-        <Route element={<SiteLayout variant="quote" {...site.quote} />}>
-          <Route path={quotePath} element={<QuotePage />} />
-          <Route path="/orcamento" element={<QuotePage />} />
-        </Route>
-
-        <Route element={<SiteLayout variant="legal" {...site.privacy} />}>
-          <Route path={privacyPath} element={<PrivacyPage />} />
-          <Route path="/privacidade" element={<PrivacyPage />} />
-        </Route>
-
-        <Route element={<SiteLayout variant="admin" {...site.admin} />}>
-          <Route
-            path={adminPath}
-            element={
-              <Suspense fallback={null}>
-                <AdminPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <Suspense fallback={null}>
-                <AdminPage />
-              </Suspense>
-            }
-          />
-        </Route>
-
-        {serviceKeys.map((key) => (
-          <Route
-            key={key}
-            element={
-              <SiteLayout
-                variant="service"
-                title={services[key].title}
-                description={services[key].description}
-                canonical={services[key].canonical}
-                serviceName={services[key].name}
-              />
-            }
-          >
-            <Route
-              path={services[key].path}
-              element={<ServicePage serviceKey={key} />}
-            />
-          </Route>
-        ))}
-
-        <Route
-          path="*"
-          element={
-            <main className="wrap not-found-page">
-              <h1>Página não encontrada</h1>
-              <p className="ds-copy">
-                O endereço informado não existe ou foi atualizado.
-              </p>
-              <a className="btn btn-primary" href={homePath}>
-                Voltar ao início
-              </a>
-            </main>
-          }
+      {/* Cena WebGL 3D (Seta de Reset chanfrada + Órbitas + Rede Neural Bézier) */}
+      <Suspense fallback={null}>
+        <SceneCanvas
+          theme={theme}
+          panelOpen={activePanel !== null}
+          accentColor={effectiveAccent}
+          hoveredNodeId={hoveredNodeId}
+          activeNodeId={activeNodeId}
+          pointerRef={pointerRef}
+          sound={sound}
+          onLogoHover={handleLogoHover}
+          onHoverNode={setHoveredNodeId}
+          onSelectNode={(id) => handleSelectPanel(id)}
+          onDragChange={setIsDragging}
+          onSceneReady={() => setSceneReady(true)}
         />
-      </Routes>
-      <RouteMotion />
-    </>
+      </Suspense>
+
+      {/* HUD Superior & Rodapé Direito */}
+      <main className="contents">
+        <h1 className="sr-only">
+          Resets Dev — Desenvolvimento de software, criação de sites
+          profissionais, sistemas sob medida e soluções em tecnologia.
+        </h1>
+
+        <HudOverlay
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          activePanel={activePanel}
+          onSelectPanel={handleSelectPanel}
+          coords={coords}
+          sound={sound}
+        />
+
+        {/* Drawer Glassmorphism flutuante acionado pelos 4 nós neurais ou CTA */}
+        <PanelShell
+          open={activePanel !== null}
+          index={currentMeta?.index ?? ''}
+          title={currentMeta?.title ?? ''}
+          subtitle={currentMeta?.subtitle ?? ''}
+          theme={theme}
+          sound={sound}
+          onClose={() => handleSelectPanel(null)}
+        >
+          {activePanel === 'sistemas-web' && (
+            <div className="flex flex-col gap-6">
+              <ServicesPanel
+                theme={theme}
+                sound={sound}
+                nodeId="sistemas-web"
+                onRequestQuote={handleRequestQuote}
+              />
+              <div>
+                <p
+                  className={`mb-3 font-mono text-[10px] tracking-[0.2em] uppercase ${
+                    isDark ? 'text-white/45' : 'text-black/45'
+                  }`}
+                >
+                  Cases Web em destaque
+                </p>
+                <SystemsPanel
+                  theme={theme}
+                  sound={sound}
+                  filterIds={['gci-juridico', 'dw-engenharia']}
+                  onHoverAccent={setSystemAccent}
+                  onRequestDemo={handleRequestDemo}
+                />
+              </div>
+            </div>
+          )}
+
+          {activePanel === 'apps-mobile' && (
+            <div className="flex flex-col gap-6">
+              <ServicesPanel
+                theme={theme}
+                sound={sound}
+                nodeId="apps-mobile"
+                onRequestQuote={handleRequestQuote}
+              />
+              <div>
+                <p
+                  className={`mb-3 font-mono text-[10px] tracking-[0.2em] uppercase ${
+                    isDark ? 'text-white/45' : 'text-black/45'
+                  }`}
+                >
+                  Case Mobile em destaque
+                </p>
+                <SystemsPanel
+                  theme={theme}
+                  sound={sound}
+                  filterIds={['gci-consulta']}
+                  onHoverAccent={setSystemAccent}
+                  onRequestDemo={handleRequestDemo}
+                />
+              </div>
+            </div>
+          )}
+
+          {activePanel === 'automacao-ia' && (
+            <div className="flex flex-col gap-6">
+              <ServicesPanel
+                theme={theme}
+                sound={sound}
+                nodeId="automacao-ia"
+                onRequestQuote={handleRequestQuote}
+              />
+              <div>
+                <p
+                  className={`mb-3 font-mono text-[10px] tracking-[0.2em] uppercase ${
+                    isDark ? 'text-white/45' : 'text-black/45'
+                  }`}
+                >
+                  Case de Automação
+                </p>
+                <SystemsPanel
+                  theme={theme}
+                  sound={sound}
+                  filterIds={['fluxo-chamados']}
+                  onHoverAccent={setSystemAccent}
+                  onRequestDemo={handleRequestDemo}
+                />
+              </div>
+            </div>
+          )}
+
+          {activePanel === 'sobre-cases' && (
+            <div className="flex flex-col gap-7">
+              <AboutPanel
+                theme={theme}
+                sound={sound}
+                onStartProject={() => handleSelectPanel('contato')}
+              />
+              <div>
+                <p
+                  className={`mb-3 font-mono text-[10px] tracking-[0.2em] uppercase ${
+                    isDark ? 'text-white/45' : 'text-black/45'
+                  }`}
+                >
+                  Todos os sistemas &amp; cases
+                </p>
+                <SystemsPanel
+                  theme={theme}
+                  sound={sound}
+                  onHoverAccent={setSystemAccent}
+                  onRequestDemo={handleRequestDemo}
+                />
+              </div>
+            </div>
+          )}
+
+          {activePanel === 'contato' && (
+            <ContactPanel
+              theme={theme}
+              sound={sound}
+              presetType={contactPreset.type}
+              presetMessage={contactPreset.message}
+            />
+          )}
+        </PanelShell>
+      </main>
+
+      {/* Cursor customizado discreto (desktop) */}
+      {preloaderDone && (
+        <CustomCursor
+          theme={theme}
+          logoHovered={logoHovered}
+          isDragging={isDragging}
+        />
+      )}
+
+      {/* Preloader 0% -> 100% */}
+      <Preloader
+        sceneReady={sceneReady}
+        theme={theme}
+        onComplete={() => setPreloaderDone(true)}
+      />
+    </div>
   );
 }
+
+export default App;

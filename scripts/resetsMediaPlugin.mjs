@@ -37,9 +37,14 @@ export function resetsMediaPlugin() {
     },
     configureServer(server) {
       const imagesRoot = join(rootDir, 'public', 'assets', 'images');
-      server.watcher.add(imagesRoot);
+      const modelsRoot = join(rootDir, 'public', 'models');
+      server.watcher.add([imagesRoot, modelsRoot]);
       const invalidate = (filePath) => {
-        if (!filePath.replace(/\\/g, '/').includes('/public/assets/images/')) {
+        const normalized = filePath.replace(/\\/g, '/');
+        if (
+          !normalized.includes('/public/assets/images/') &&
+          !normalized.includes('/public/models/')
+        ) {
           return;
         }
         const mod = server.moduleGraph.getModuleById(RESOLVED_VIRTUAL_MEDIA_ID);
@@ -56,7 +61,10 @@ export function resetsMediaPlugin() {
     load(id) {
       if (id !== RESOLVED_VIRTUAL_MEDIA_ID) return null;
       const files = scanPublicMedia(rootDir);
-      return `export const availableMedia = new Set(${JSON.stringify(files)});`;
+      const hasCustomLogoModel = existsSync(
+        join(rootDir, 'public', 'models', 'logo.glb'),
+      );
+      return `export const availableMedia = new Set(${JSON.stringify(files)});\nexport const hasCustomLogoModel = ${JSON.stringify(hasCustomLogoModel)};`;
     },
   };
 }

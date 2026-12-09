@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+const MUTE_KEY = 'resets_sound_muted';
+
+export interface SoundFx {
+  muted: boolean;
+  toggleMute: () => void;
+  playHover: () => void;
+  playClick: () => void;
+  playLogoHover: () => void;
+  playPanelToggle: (opening: boolean) => void;
+  playThemeToggle: () => void;
+}
+
+export function useSoundFx(): SoundFx {
+  const [muted, setMuted] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem(MUTE_KEY) === '1';
+  });
+
+  const ctxRef = useRef<AudioContext | null>(null);
+  const lastHoverRef = useRef(0);
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+
+  const ensureContext = useCallback((): AudioContext | null => {
+    if (typeof window === 'undefined' || mutedRef.current) return null;
+    if (!ctxRef.current) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return null;
+      ctxRef.current = new AudioCtx();
+    }
+    if (ctxRef.current.state === 'suspended') {
+      ctxRef.current.resume().catch(() => {});
+    }
+    return ctxRef.current;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      ctxRef.current?.close().catch(() => {});
+      ctxRef.current = null;
+    };
+  }, []);
+
+  const tone = useCallback(
+    (
+      freqStart: number,
+      freqEnd: number,
+      duration: number,
+      gainPeak: number,
+      type: OscillatorType = 'sine',
+    ) => {
+      const ctx = ensureContext();
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      osc.frequency.exponentialRampToValueAtTime(
+        Math.max(20, freqEnd),
+        now + duration,
+      );
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    },
+    [ensureContext],
+  );
+
+  const playHover = useCallback(() => {
+    const now = performance.now();
+    if (now - lastHoverRef.current < 55) return;
+    lastHoverRef.current = now;
+    tone(880, 620, 0.032, 0.018, 'triangle');
+  }, [tone]);
+
+  const playClick = useCallback(() => {
+    tone(520, 190, 0.055, 0.035, 'sine');
+  }, [tone]);
+
+  const playLogoHover = useCallback(() => {
+    const now = performance.now();
+    if (now - lastHoverRef.current < 160) return;
+    lastHoverRef.current = now;
+    tone(320, 480, 0.09, 0.022, 'sine');
+  }, [tone]);
+
+  const playPanelToggle = useCallback(
+    (opening: boolean) => {
+      if (opening) {
+        tone(240, 420, 0.11, 0.026, 'sine');
+      } else {
+        tone(380, 210, 0.09, 0.022, 'sine');
+      }
+    },
+    [tone],
+  );
+
+  const playThemeToggle = useCallback(() => {
+    tone(420, 660, 0.08, 0.025, 'triangle');
+  }, [tone]);
+
+  const toggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(MUTE_KEY, next ? '1' : '0');
+      }
+      if (!next) {
+        mutedRef.current = false;
+        setTimeout(() => tone(520, 740, 0.06, 0.024, 'sine'), 10);
+      }
+      return next;
+    });
+  }, [tone]);
+
+  return {
+    muted,
+    toggleMute,
+    playHover,
+    playClick,
+    playLogoHover,
+    playPanelToggle,
+    playThemeToggle,
+  };
+}

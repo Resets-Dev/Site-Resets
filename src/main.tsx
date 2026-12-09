@@ -1,18 +1,10 @@
-import { createRoot, hydrateRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { homePath } from './config/site';
-import './styles/index.css';
+import './styles/studio.css';
 
-const root = document.getElementById('root')!;
-const app = (
-  <BrowserRouter>
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
     <App />
-  </BrowserRouter>
+  </StrictMode>,
 );
-
-const pathname = window.location.pathname;
-const serverPath = pathname === '/' ? homePath : pathname;
-
-if (root.dataset.prerenderPath === serverPath) hydrateRoot(root, app);
-else createRoot(root).render(app);
