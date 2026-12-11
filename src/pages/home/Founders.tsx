@@ -1,3 +1,4 @@
+import { FounderInstagramLink } from '../../components/FounderInstagramLink';
 import { RealMediaSlot } from '../../components/RealMediaSlot';
 import { hasRealMedia, mediaCatalog } from '../../config/media';
 import { founders } from '../../config/site';
@@ -58,6 +59,7 @@ export function Founders() {
                       </span>
                     }
                   />
+                  <FounderInstagramLink name={founder.name} href={founder.instagram} />
                 </div>
                 <div className="founder-card__body">
                   <span className="founder-card__role">{founder.role}</span>

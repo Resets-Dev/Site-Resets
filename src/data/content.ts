@@ -1,3 +1,5 @@
+import { companySocialLinks, founderInstagram } from '../config/site';
+
 export type NeuralNodeId =
   | 'sistemas-web'
   | 'apps-mobile'
@@ -59,12 +61,15 @@ export interface AboutMetric {
 }
 
 export interface FounderProfile {
+  id: string;
   name: string;
   role: string;
+  specialty: string;
   education: string;
   focus: string;
   photo: string;
   github: string;
+  instagram: string;
 }
 
 export const siteContent = {
@@ -88,6 +93,18 @@ export const siteContent = {
 
   socialLinks: [
     {
+      id: 'linkedin',
+      label: 'LinkedIn',
+      shortLabel: 'IN',
+      href: companySocialLinks.linkedin,
+    },
+    {
+      id: 'facebook',
+      label: 'Facebook',
+      shortLabel: 'FB',
+      href: companySocialLinks.facebook,
+    },
+    {
       id: 'whatsapp',
       label: 'WhatsApp',
       shortLabel: 'WA',
@@ -97,13 +114,13 @@ export const siteContent = {
       id: 'instagram',
       label: 'Instagram',
       shortLabel: 'IG',
-      href: 'https://www.instagram.com/resets.dev/',
+      href: companySocialLinks.instagram,
     },
     {
       id: 'github',
       label: 'GitHub',
       shortLabel: 'GH',
-      href: 'https://github.com/Resets-Dev',
+      href: companySocialLinks.github,
     },
   ],
 
@@ -325,20 +342,26 @@ export const siteContent = {
     ],
     founders: [
       {
+        id: 'pedro-lins',
         name: 'Pedro Lins',
-        role: 'Cofundador · Engenharia de Software',
+        role: 'Cofundador',
+        specialty: 'Engenharia de Software',
         education: 'Eng. da Computação · CEUNI-FAMETRO',
         focus: 'Full-Stack Web, Android Nativo & Arquitetura',
         photo: '/assets/images/founders/pedro-lins.jpg',
         github: 'https://github.com/pedrolinsdev',
+        instagram: founderInstagram['pedro-lins'],
       },
       {
+        id: 'marcos-gusttavo',
         name: 'Marcos Gusttavo',
-        role: 'Cofundador · Infraestrutura & Gestão',
+        role: 'Cofundador',
+        specialty: 'Infraestrutura & Gestão',
         education: 'Eng. da Computação · Fametro',
         focus: 'Redes, Hardware, Operações & Suporte',
         photo: '/assets/images/founders/marcos-gusttavo.jpg',
         github: 'https://github.com/Gusttav0k',
+        instagram: founderInstagram['marcos-gusttavo'],
       },
     ] as FounderProfile[],
   },

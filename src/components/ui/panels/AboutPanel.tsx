@@ -3,6 +3,8 @@ import { ArrowUpRight } from 'lucide-react';
 import { siteContent } from '../../../data/content';
 import type { SoundFx } from '../../../hooks/useSoundFx';
 import type { StudioTheme } from '../../../hooks/useTheme';
+import { FounderInstagramLink } from '../../FounderInstagramLink';
+import './about-founders.css';
 
 interface AboutPanelProps {
   theme: StudioTheme;
@@ -103,53 +105,60 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
         </div>
       </div>
 
-      {/* Founders */}
-      <div>
-        <p
-          className={`mb-2.5 font-mono text-[10px] tracking-[0.2em] uppercase ${
-            isDark ? 'text-white/45' : 'text-black/45'
+      <section className="about-founders" aria-labelledby="about-founders-heading">
+        <h3
+          id="about-founders-heading"
+          className={`font-mono text-[11px] font-semibold tracking-[0.2em] uppercase ${
+            isDark ? 'text-white/65' : 'text-black/65'
           }`}
         >
           Fundadores
-        </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        </h3>
+        <div className="about-founders__grid">
           {about.founders.map((founder) => (
-            <div
-              key={founder.name}
-              className={`flex items-center gap-3 rounded-xl border p-3 ${cardSurface}`}
+            <article
+              key={founder.id}
+              data-founder={founder.id}
+              className={`about-founders__card border ${cardSurface}`}
             >
-              <img
-                src={founder.photo}
-                alt={founder.name}
-                loading="lazy"
-                className="h-14 w-14 shrink-0 rounded-lg object-cover object-top"
-              />
-              <div className="min-w-0">
-                <h4 className="truncate font-display text-sm font-semibold">
-                  {founder.name}
-                </h4>
-                <p
-                  className={`truncate text-[11px] ${
-                    isDark ? 'text-white/60' : 'text-black/60'
-                  }`}
-                >
-                  {founder.education}
+              <div className="about-founders__portrait">
+                <img
+                  src={founder.photo}
+                  alt={founder.name}
+                  width={864}
+                  height={1152}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div className="about-founders__profile">
+                <h4 className="about-founders__name">{founder.name}</h4>
+                <p className="about-founders__role">
+                  <span className={`font-semibold ${isDark ? 'text-indigo-300' : 'text-indigo-700'}`}>
+                    {founder.role}
+                  </span>
+                  <span>{founder.specialty}</span>
                 </p>
+                <p className="about-founders__education">{founder.education}</p>
+              </div>
+              <div className="about-founders__socials">
                 <a
                   href={founder.github}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`GitHub de ${founder.name} (abre em nova aba)`}
                   onClick={sound.playClick}
                   onMouseEnter={sound.playHover}
-                  className="mt-1 inline-flex items-center gap-0.5 font-mono text-[10px] uppercase opacity-75 hover:opacity-100"
+                  className="about-founders__github"
                 >
-                  GitHub <ArrowUpRight size={11} />
+                  GitHub <ArrowUpRight size={12} aria-hidden="true" />
                 </a>
+                <FounderInstagramLink name={founder.name} href={founder.instagram} />
               </div>
-            </div>
+            </article>
           ))}
         </div>
-      </div>
+      </section>
 
       <button
         type="button"

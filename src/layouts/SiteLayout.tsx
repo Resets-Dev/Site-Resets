@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { contact, founders, site, siteUrl } from '../config/site';
+import { contact, site, siteUrl } from '../config/site';
+import { founderEntities, organizationId, organizationSameAs } from '../config/structuredData';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { useReveal } from '../hooks/useReveal';
@@ -23,7 +24,7 @@ function buildStructuredData(props: SiteLayoutProps) {
   const organization = {
     '@type': 'LocalBusiness',
     '@id': `${siteUrl}/#localbusiness`,
-    parentOrganization: { '@id': `${siteUrl}/#organization` },
+    parentOrganization: { '@id': organizationId },
     name: 'Resets Dev',
     alternateName: ['resets', site.legalName],
     url: siteUrl,
@@ -43,16 +44,8 @@ function buildStructuredData(props: SiteLayoutProps) {
       { '@type': 'City', name: 'Manaus' },
       { '@type': 'State', name: 'Amazonas' },
     ],
-    founder: founders.map((f) => ({
-      '@type': 'Person',
-      name: f.name,
-      jobTitle: f.role,
-      sameAs: [f.github],
-    })),
-    sameAs: [
-      'https://www.instagram.com/resets.dev/',
-      'https://github.com/Resets-Dev',
-    ],
+    founder: founderEntities.map(({ '@id': id }) => ({ '@id': id })),
+    sameAs: organizationSameAs,
   };
 
   const website = {
@@ -61,7 +54,7 @@ function buildStructuredData(props: SiteLayoutProps) {
     url: siteUrl,
     name: site.brandName,
     inLanguage: 'pt-BR',
-    publisher: { '@id': `${siteUrl}/#organization` },
+    publisher: { '@id': organizationId },
   };
 
   const graph: Record<string, unknown>[] = [organization, website];
@@ -71,7 +64,7 @@ function buildStructuredData(props: SiteLayoutProps) {
       '@type': 'Service',
       name: props.serviceName,
       description: props.description,
-      provider: { '@id': `${siteUrl}/#organization` },
+      provider: { '@id': organizationId },
       areaServed: { '@type': 'City', name: 'Manaus' },
       url: props.canonical,
     });

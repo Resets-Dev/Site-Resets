@@ -148,7 +148,7 @@ export function HudOverlay({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-auto flex w-full items-center justify-between gap-4 sm:w-auto sm:flex-col sm:items-end sm:gap-2"
+          className="pointer-events-auto flex w-full items-center justify-between gap-2 min-[400px]:gap-4 sm:w-auto sm:flex-col sm:items-end sm:gap-2"
         >
           <div
             className={`flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] uppercase ${mutedText}`}
@@ -157,13 +157,14 @@ export function HudOverlay({
             <span>{siteContent.brand.dragHint}</span>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-[10px] tracking-[0.15em] uppercase sm:gap-4 sm:text-[11px]">
+          <div className="flex items-center gap-2 font-mono text-[10px] tracking-[0.15em] uppercase min-[400px]:gap-3 sm:gap-4 sm:text-[11px]">
             {siteContent.socialLinks.map((social) => (
               <a
                 key={social.id}
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label={social.label}
                 onMouseEnter={sound.playHover}
                 onClick={sound.playClick}
                 className={`group inline-flex items-center gap-0.5 transition-opacity hover:opacity-100 ${
@@ -174,7 +175,7 @@ export function HudOverlay({
                 <span className="hidden sm:inline">{social.label}</span>
                 <ArrowUpRight
                   size={11}
-                  className="opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  className="hidden opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 min-[400px]:block"
                 />
               </a>
             ))}

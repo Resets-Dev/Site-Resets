@@ -701,6 +701,7 @@
 }
 
 .founder-card__portrait {
+  position: relative;
   width: 100%;
 }
 

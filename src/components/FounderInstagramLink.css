@@ -1,0 +1,59 @@
+.founder-instagram {
+  position: absolute;
+  inset-block-end: 0.125rem;
+  inset-inline-end: 0.25rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+}
+
+.founder-instagram__badge {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border: 1px solid #91a8ff70;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #26385f, #101a36);
+  color: #e0e9ff;
+  box-shadow: inset 0 1px #d4e1ff29, 0 2px 6px #05071666;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.founder-instagram:focus-visible {
+  outline: 2px solid #789cff;
+  outline-offset: -3px;
+}
+
+.founder-instagram:focus-visible .founder-instagram__badge {
+  border-color: #b3c7ff;
+  box-shadow: inset 0 1px #d4e1ff4d, 0 0 12px #6b91ff85;
+}
+
+@media (hover: hover) {
+  .founder-instagram:hover .founder-instagram__badge {
+    transform: translateY(-2px);
+    border-color: #b3c7ff;
+    box-shadow: inset 0 1px #d4e1ff4d, 0 3px 12px #6b91ff85;
+  }
+}
+
+.founder-instagram:active .founder-instagram__badge {
+  transform: scale(0.91);
+  border-color: #c5d5ff;
+  background: #304984;
+  box-shadow: inset 0 1px 4px #05071655, 0 0 8px #6b91ff75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .founder-instagram__badge {
+    transition: none;
+  }
+
+  .founder-instagram:is(:hover, :active) .founder-instagram__badge {
+    transform: none;
+  }
+}

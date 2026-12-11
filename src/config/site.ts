@@ -1,5 +1,17 @@
 export const siteUrl = 'https://resets.dev.br';
 
+export const companySocialLinks = {
+  linkedin: 'https://www.linkedin.com/company/resets-dev/',
+  instagram: 'https://www.instagram.com/resets.dev/',
+  facebook: 'https://www.facebook.com/profile.php?id=61597546102934',
+  github: 'https://github.com/Resets-Dev',
+} as const;
+
+export const founderInstagram = {
+  'pedro-lins': 'https://www.instagram.com/pedrolinsdev/',
+  'marcos-gusttavo': 'https://www.instagram.com/m4.gustta/',
+} as const;
+
 export const site = {
   brandName: 'Resets',
   legalName: 'Resets Informática',
@@ -41,7 +53,7 @@ export const contact = {
   whatsapp: '5592985129159',
   phone: '(92) 98512-9159',
   email: 'resets.dev@gmail.com',
-  instagram: 'https://www.instagram.com/resets.dev',
+  instagram: companySocialLinks.instagram,
   instagramHandle: '@resets.dev',
   city: 'Manaus',
   region: 'AM',
@@ -65,6 +77,7 @@ export const founders = [
     ],
     focus: 'Desenvolvimento de Sistemas, Web, Mobile & Arquitetura',
     github: 'https://github.com/pedrolinsdev',
+    instagram: founderInstagram['pedro-lins'],
     githubLabel: 'github.com/pedrolinsdev',
     mediaKey: 'pedro' as const,
   },
@@ -82,6 +95,7 @@ export const founders = [
     ],
     focus: 'Infraestrutura, Hardware, Gestão Técnica & Suporte',
     github: 'https://github.com/Gusttav0k',
+    instagram: founderInstagram['marcos-gusttavo'],
     githubLabel: 'github.com/Gusttav0k',
     mediaKey: 'marcos' as const,
   },
