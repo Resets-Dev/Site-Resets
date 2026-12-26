@@ -17,19 +17,13 @@ import type { StudioTheme } from '../../hooks/useTheme';
 import { ProceduralLogo } from './ProceduralLogo';
 
 interface Logo3DProps {
+  logoRef: RefObject<THREE.Group | null>;
   reducedMotion: boolean;
   theme: StudioTheme;
   panelOpen: boolean;
   accentColor: string | null;
   hoveredNodeId: NeuralNodeId | null;
   pointerRef: RefObject<PointerCoords>;
-  arrowStateRef: RefObject<{
-    offsetX: number;
-    offsetY: number;
-    rotX: number;
-    rotY: number;
-    scale: number;
-  }>;
   isDragging: boolean;
   hovered: boolean;
   onHoverChange: (hovered: boolean) => void;
@@ -53,20 +47,20 @@ class ModelErrorBoundary extends Component<
 const CustomGltfLogo = lazy(() => import('./CustomGltfLogo'));
 
 export function Logo3D({
+  logoRef,
   reducedMotion,
   theme,
   panelOpen,
   accentColor,
   hoveredNodeId,
   pointerRef,
-  arrowStateRef,
   isDragging,
   hovered,
   onHoverChange,
   onReady,
 }: Logo3DProps) {
   const outerGroupRef = useRef<THREE.Group>(null);
-  const floatGroupRef = useRef<THREE.Group>(null);
+  const floatGroupRef = logoRef;
   const viewport = useThree((state) => state.viewport);
   const readyFired = useRef(false);
 
@@ -83,21 +77,39 @@ export function Logo3D({
   }, [onReady]);
 
   useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.12);
     const t = reducedMotion ? 0 : state.clock.elapsedTime;
-    const isMobile = viewport.width < 5.4;
+    const isMobile = state.size.width < 768;
+    const isShort = state.size.height < 640;
 
     if (outerGroupRef.current) {
-      const targetX = panelOpen ? (isMobile ? 0 : -viewport.width * 0.22) : 0;
-      const targetY = panelOpen && isMobile ? 0.3 : 0;
+      const targetX = panelOpen
+        ? isMobile
+          ? viewport.width * 0.4
+          : -viewport.width * 0.32
+        : 0;
+      const targetY = panelOpen
+        ? isMobile
+          ? viewport.height * 0.42
+          : 0.35
+        : isMobile
+          ? 0.05
+          : 0;
       const targetZ = panelOpen ? (isMobile ? -0.9 : -0.3) : 0;
 
-      const baseScale = isMobile ? 0.66 : 0.94;
-      const panelScale = panelOpen ? (isMobile ? 0.78 : 0.92) : 1.0;
+      const baseScale = isMobile
+        ? Math.min(isShort ? 0.35 : 0.44, viewport.width * 0.22)
+        : Math.min(
+            state.size.width <= 1050 ? 0.74 : 0.93,
+            viewport.width * 0.14,
+          );
+      const panelScale = panelOpen ? (isMobile ? 0.38 : 0.47) : 1.0;
       const hoverScale = hovered && !isDragging ? 1.065 : 1.0;
       const targetScale = baseScale * panelScale * hoverScale;
 
-      const posEase = 1 - Math.exp(-5.2 * dt);
+      const posEase = reducedMotion
+        ? 1
+        : 1 - Math.exp(-(isMobile && panelOpen ? 8.6 : 5.2) * dt);
       outerGroupRef.current.position.x = THREE.MathUtils.lerp(
         outerGroupRef.current.position.x,
         targetX,
@@ -117,7 +129,9 @@ export function Logo3D({
       const nextScale = THREE.MathUtils.lerp(
         outerGroupRef.current.scale.x,
         targetScale,
-        1 - Math.exp(-7 * dt),
+        reducedMotion
+          ? 1
+          : 1 - Math.exp(-(isMobile && panelOpen ? 10 : 7) * dt),
       );
       outerGroupRef.current.scale.setScalar(nextScale);
     }
@@ -145,7 +159,7 @@ export function Logo3D({
       }
 
       const idleSpinY = hoveredNode ? 0 : Math.sin(t * 0.48) * 0.14;
-      const idleRollZ = Math.cos(t * 0.36) * 0.04;
+      const idleRollZ = reducedMotion ? 0 : Math.cos(t * 0.36) * 0.04;
 
       const directInput = !reducedMotion && !isDragging && !hoveredNode;
       const rotEase = 1 - Math.exp(-(directInput ? 11 : 5) * dt);
@@ -164,16 +178,6 @@ export function Logo3D({
         idleRollZ,
         1 - Math.exp(-5 * dt),
       );
-
-      // Compartilha pose em tempo real com as sinapses neurais 3D
-      if (arrowStateRef.current && outerGroupRef.current) {
-        arrowStateRef.current.offsetX = outerGroupRef.current.position.x;
-        arrowStateRef.current.offsetY =
-          outerGroupRef.current.position.y + floatGroupRef.current.position.y;
-        arrowStateRef.current.rotX = floatGroupRef.current.rotation.x;
-        arrowStateRef.current.rotY = floatGroupRef.current.rotation.y;
-        arrowStateRef.current.scale = outerGroupRef.current.scale.x;
-      }
     }
   });
 

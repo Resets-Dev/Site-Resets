@@ -3,7 +3,7 @@ import { companySocialLinks, founderInstagram } from '../config/site';
 export type NeuralNodeId =
   | 'sistemas-web'
   | 'apps-mobile'
-  | 'automacao-ia'
+  | 'como-trabalhamos'
   | 'sobre-cases';
 
 export type PanelId = NeuralNodeId | 'contato' | null;
@@ -132,13 +132,13 @@ export const siteContent = {
     {
       id: 'sistemas-web',
       index: '01',
-      label: 'SISTEMAS WEB',
-      shortTag: 'SaaS · Plataformas · Portais',
+      label: 'SISTEMAS & WEB',
+      shortTag: 'Sistemas e sites personalizados',
       corner: 'top-left',
       accentColor: '#60A5FA',
       tiltTarget: [-0.26, -0.34],
       originAnchor: [-0.84, 0.84, 0.08],
-      panelTitle: 'Sistemas Web Sob Medida',
+      panelTitle: 'Sistemas & Web',
       panelSubtitle:
         'Plataformas SaaS, sistemas administrativos, portais e sites de alta performance.',
       projectChip: 'Sistema Web Sob Medida',
@@ -146,43 +146,43 @@ export const siteContent = {
     {
       id: 'apps-mobile',
       index: '02',
-      label: 'APPS MOBILE',
-      shortTag: 'Android · iOS · Nativos',
+      label: 'PROJETOS MOBILE',
+      shortTag: 'Aplicativos e produtos digitais',
       corner: 'top-right',
       accentColor: '#38BDF8',
       tiltTarget: [-0.26, 0.34],
       originAnchor: [0.84, 0.82, 0.08],
-      panelTitle: 'Aplicativos Mobile',
+      panelTitle: 'Projetos Mobile',
       panelSubtitle:
         'Experiências fluidas em Kotlin, Jetpack Compose e arquiteturas conectadas em tempo real.',
       projectChip: 'Aplicativo Mobile',
     },
     {
-      id: 'automacao-ia',
+      id: 'como-trabalhamos',
       index: '03',
-      label: 'AUTOMAÇÃO & IA',
-      shortTag: 'APIs · Fluxos · Agentes',
+      label: 'COMO TRABALHAMOS',
+      shortTag: 'Da ideia à entrega',
       corner: 'bottom-left',
       accentColor: '#818CF8',
       tiltTarget: [0.26, -0.34],
       originAnchor: [-1.06, -1.04, 0.08],
-      panelTitle: 'Automação, APIs & IA',
+      panelTitle: 'Como trabalhamos',
       panelSubtitle:
-        'Integrações inteligentes, automação de rotinas operacionais e arquitetura escalável.',
+        'Conheça as etapas que transformam as necessidades do seu negócio em soluções digitais.',
       projectChip: 'Automação & IA',
     },
     {
       id: 'sobre-cases',
       index: '04',
-      label: 'SOBRE & CASES',
-      shortTag: 'Resets · Portfólio · Equipe',
+      label: 'SOBRE NÓS',
+      shortTag: 'Conheça nossa equipe',
       corner: 'bottom-right',
       accentColor: '#E5B84B',
       tiltTarget: [0.26, 0.34],
       originAnchor: [0.84, -0.82, 0.08],
-      panelTitle: 'Sobre a Resets Dev & Cases',
+      panelTitle: 'Sobre nós',
       panelSubtitle:
-        'Engenharia da Computação aplicada, projetos entregues e os fundadores.',
+        'Engenharia da Computação aplicada, projetos e os fundadores.',
       projectChip: 'Solicitar Demo de Sistema',
     },
   ] as NeuralNodeConfig[],
@@ -227,6 +227,7 @@ export const siteContent = {
       accentColor: '#34D399',
       previewLabel: 'DW // DIGITAL',
       previewMeta: 'WEB · PERFORMANCE · SEO',
+      url: 'https://dw-engenharia.onrender.com/',
     },
     {
       id: 'fluxo-chamados',
@@ -280,7 +281,7 @@ export const siteContent = {
     },
     {
       id: 'automation-apis',
-      nodeId: 'automacao-ia',
+      nodeId: 'como-trabalhamos',
       code: '03',
       title: 'Automação de Processos, APIs & Inteligência Artificial',
       subtitle:
@@ -297,7 +298,7 @@ export const siteContent = {
     },
     {
       id: 'architecture-consulting',
-      nodeId: 'automacao-ia',
+      nodeId: 'como-trabalhamos',
       code: '04',
       title: 'Arquitetura de Software, Infraestrutura & Consultoria',
       subtitle: 'Base técnica sólida do servidor ao código em produção',
@@ -323,7 +324,7 @@ export const siteContent = {
     metrics: [
       { value: '100%', label: 'Projetos sob medida' },
       { value: 'Full', label: 'Stack · Web, Mobile & IA' },
-      { value: '60fps', label: 'Padrão de performance e UX' },
+      { value: 'Web', label: 'Soluções digitais responsivas' },
       { value: 'AM/BR', label: 'Sede em Manaus · Remoto' },
     ] as AboutMetric[],
     differentials: [

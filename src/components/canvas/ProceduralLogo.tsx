@@ -152,7 +152,11 @@ export function ProceduralLogo({
   const letterMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const orbitGroupRef = useRef<THREE.Group>(null);
   const satRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const targetEmissive = useMemo(() => new THREE.Color(accentColor ?? '#3D4E9E'), [accentColor]);
+  const targetEmissive = useMemo(() => {
+    const blue = new THREE.Color('#3D4E9E');
+    if (accentColor) blue.lerp(new THREE.Color(accentColor), 0.12);
+    return blue;
+  }, [accentColor]);
 
   const { shieldGeo, letterGeo } = useMemo(
     () => createOfficialResetsGeometries(),
@@ -200,13 +204,13 @@ export function ProceduralLogo({
         targetEmissive,
         1 - Math.exp(-5.5 * dt),
       );
-      const desiredEmissive = hovered ? 0.28 : accentColor ? 0.2 : 0.1;
+      const desiredEmissive = hovered ? 0.13 : accentColor ? 0.115 : 0.095;
       shieldMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
         shieldMatRef.current.emissiveIntensity,
         desiredEmissive,
         1 - Math.exp(-6 * dt),
       );
-      const desiredRoughness = hovered ? 0.24 : 0.34;
+      const desiredRoughness = hovered ? 0.4 : 0.43;
       shieldMatRef.current.roughness = THREE.MathUtils.lerp(
         shieldMatRef.current.roughness,
         desiredRoughness,
@@ -215,7 +219,7 @@ export function ProceduralLogo({
     }
 
     if (letterMatRef.current) {
-      const letterGlow = hovered ? 0.16 : 0.06;
+      const letterGlow = hovered ? 0.09 : 0.06;
       letterMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
         letterMatRef.current.emissiveIntensity,
         letterGlow,
@@ -233,12 +237,14 @@ export function ProceduralLogo({
         <meshPhysicalMaterial
           ref={shieldMatRef}
           color={isDark ? '#1A225C' : '#151A4A'}
-          metalness={0.35}
-          roughness={0.34}
-          clearcoat={0.45}
-          clearcoatRoughness={0.22}
-          reflectivity={0.9}
-          envMapIntensity={isDark ? 1.5 : 1.25}
+          metalness={0.22}
+          roughness={0.43}
+          clearcoat={0.16}
+          clearcoatRoughness={0.4}
+          reflectivity={0.42}
+          specularIntensity={0.35}
+          specularColor="#91A8E8"
+          envMapIntensity={isDark ? 0.95 : 0.85}
         />
       </mesh>
 

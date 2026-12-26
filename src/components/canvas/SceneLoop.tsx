@@ -9,13 +9,24 @@ const profiles = [
 ] as const;
 const compatibility = profiles.length - 1;
 
-function usesSoftwareRendering(context: WebGLRenderingContext | WebGL2RenderingContext) {
+function usesSoftwareRendering(
+  context: WebGLRenderingContext | WebGL2RenderingContext,
+) {
   const extension = context.getExtension('WEBGL_debug_renderer_info');
-  const name = extension ? context.getParameter(extension.UNMASKED_RENDERER_WEBGL) : '';
-  return /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(String(name));
+  const name = extension
+    ? context.getParameter(extension.UNMASKED_RENDERER_WEBGL)
+    : '';
+  return /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(
+    String(name),
+  );
 }
 
-export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
+export function SceneLoop({
+  onUnavailable,
+  onRestored,
+  onDpr,
+  shadowCadence,
+}: {
   onUnavailable: (lost: boolean) => void;
   onRestored: () => void;
   onDpr: (ratio: number) => void;
@@ -29,6 +40,7 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
     const canvas = renderer.domElement;
     const context = renderer.getContext();
     let lost = context.isContextLost();
+    let modalOpen = Boolean(document.querySelector('dialog[open]'));
     let profile = !lost && usesSoftwareRendering(context) ? compatibility : 0;
     let frame = 0;
     let fallbackTimer = 0;
@@ -53,8 +65,12 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
       const { scale, shadowFps } = profiles[profile];
       shadowCadence.current = 1 / shadowFps;
       const { size } = store();
-      const limit = renderer.capabilities.maxTextureSize / Math.max(1, size.width, size.height);
-      onDpr(Math.min(nativeDpr, limit, Math.max(1, Math.min(2, nativeDpr) * scale)));
+      const limit =
+        renderer.capabilities.maxTextureSize /
+        Math.max(1, size.width, size.height);
+      onDpr(
+        Math.min(nativeDpr, limit, Math.max(1, Math.min(2, nativeDpr) * scale)),
+      );
     }
 
     function adapt(now: number, interval: number) {
@@ -68,9 +84,14 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
       slowFor = overloaded ? slowFor + sample : 0;
       fastFor = average < 19 && renderAverage < 7 ? fastFor + sample : 0;
 
-      const inputPressure = now < delayedInputUntil && (average > 21 || renderAverage > 8);
-      if (profile < compatibility && (spikes >= 3 || slowFor >= 650 || inputPressure)) {
-        if (now - lastUpgrade < 3500) recoveryDelay = Math.min(recoveryDelay * 2, 60_000);
+      const inputPressure =
+        now < delayedInputUntil && (average > 21 || renderAverage > 8);
+      if (
+        profile < compatibility &&
+        (spikes >= 3 || slowFor >= 650 || inputPressure)
+      ) {
+        if (now - lastUpgrade < 3500)
+          recoveryDelay = Math.min(recoveryDelay * 2, 60_000);
         profile++;
       } else if (profile > 0 && fastFor >= recoveryDelay) {
         profile--;
@@ -89,7 +110,7 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
 
     function draw(now: number) {
       frame = 0;
-      if (lost || document.hidden) return;
+      if (lost || document.hidden || modalOpen) return;
       frame = requestAnimationFrame(draw);
 
       if (previous) adapt(now, now - previous);
@@ -109,7 +130,7 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
       nextDraw = nextDraw ? Math.max(now + 1, nextDraw + period) : now + period;
 
       const interval = lastDraw ? now - lastDraw : 0;
-      elapsed += interval ? Math.min(interval / 1000, 0.05) : 1 / 60;
+      elapsed += interval ? Math.min(interval / 1000, 0.12) : 1 / 60;
       lastDraw = now;
       const started = performance.now();
       advance(elapsed, false);
@@ -125,13 +146,15 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
 
     function prioritizeUi(event: Event) {
       const escape = event instanceof KeyboardEvent && event.key === 'Escape';
-      const control = event.target instanceof Element &&
-        event.target.closest('button, a, input, textarea, select, summary, [role="button"], [role="dialog"]');
+      const control =
+        event.target instanceof Element &&
+        event.target.closest(
+          'button, a, input, textarea, select, summary, [role="button"], [role="dialog"]',
+        );
       if (!escape && !control) return;
       uiPending = true;
       const now = performance.now();
       if (now - event.timeStamp >= 42) delayedInputUntil = now + 400;
-
     }
 
     function sync() {
@@ -148,7 +171,7 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
       fastFor = 0;
       spikes = 0;
       settleUntil = performance.now() + 500;
-      if (!lost && !document.hidden) {
+      if (!lost && !document.hidden && !modalOpen) {
         resize();
         frame = requestAnimationFrame(draw);
       }
@@ -175,7 +198,25 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
     canvas.addEventListener('webglcontextrestored', restore);
     document.addEventListener('visibilitychange', sync);
     const input = ['pointerdown', 'click', 'keydown'];
-    input.forEach((event) => document.addEventListener(event, prioritizeUi, { capture: true, passive: true }));
+    input.forEach((event) =>
+      document.addEventListener(event, prioritizeUi, {
+        capture: true,
+        passive: true,
+      }),
+    );
+    const modalObserver = new MutationObserver(() => {
+      const next = Boolean(document.querySelector('dialog[open]'));
+      if (next !== modalOpen) {
+        modalOpen = next;
+        sync();
+      }
+    });
+    modalObserver.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    });
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     if (lost) onLost();
@@ -185,12 +226,23 @@ export function SceneLoop({ onUnavailable, onRestored, onDpr, shadowCadence }: {
       cancelAnimationFrame(frame);
       window.clearTimeout(fallbackTimer);
       observer.disconnect();
+      modalObserver.disconnect();
       document.removeEventListener('visibilitychange', sync);
-      input.forEach((event) => document.removeEventListener(event, prioritizeUi, true));
+      input.forEach((event) =>
+        document.removeEventListener(event, prioritizeUi, true),
+      );
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', restore);
     };
-  }, [advance, onUnavailable, onRestored, onDpr, renderer, shadowCadence, store]);
+  }, [
+    advance,
+    onUnavailable,
+    onRestored,
+    onDpr,
+    renderer,
+    shadowCadence,
+    store,
+  ]);
 
   return null;
 }

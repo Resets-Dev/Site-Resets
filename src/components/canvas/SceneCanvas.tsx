@@ -1,12 +1,21 @@
-import { Component, memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import {
+  Component,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei/core/OrbitControls.js';
 import { useReducedMotion } from 'framer-motion';
 import * as THREE from 'three';
-import { siteContent, type NeuralNodeId } from '../../data/content';
+import { type NeuralNodeId } from '../../data/content';
 import logo from '../../assets/brand/resets.png';
 import type { PointerCoords } from '../../hooks/usePointerTracker';
-import type { SoundFx } from '../../hooks/useSoundFx';
 import type { StudioTheme } from '../../hooks/useTheme';
 import { Logo3D } from './Logo3D';
 import { NeuralSynapses } from './NeuralSynapses';
@@ -20,14 +29,11 @@ type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 interface SceneCanvasProps {
   theme: StudioTheme;
   panelOpen: boolean;
+  activeNodeId: NeuralNodeId | null;
   accentColor: string | null;
   hoveredNodeId: NeuralNodeId | null;
-  activeNodeId: NeuralNodeId | null;
   pointerRef: RefObject<PointerCoords>;
-  sound: SoundFx;
   onLogoHover: (hovered: boolean) => void;
-  onHoverNode: (id: NeuralNodeId | null) => void;
-  onSelectNode: (id: NeuralNodeId) => void;
   onDragChange: (dragging: boolean) => void;
   onSceneReady: () => void;
 }
@@ -38,16 +44,24 @@ function CameraRig({
   controlsRef,
   isDragging,
   panelOpen,
+  reducedMotion,
 }: {
   controlsRef: RefObject<OrbitControlsImpl | null>;
   isDragging: boolean;
   panelOpen: boolean;
+  reducedMotion: boolean;
 }) {
   const idleTimer = useRef(0);
   const targetVec = useRef(new THREE.Vector3());
   const originVec = useRef(new THREE.Vector3(0, 0, 0));
 
   useFrame(({ camera }, delta) => {
+    if (reducedMotion) {
+      camera.position.copy(DEFAULT_CAMERA_POS);
+      controlsRef.current?.target.copy(originVec.current);
+      camera.lookAt(originVec.current);
+      return;
+    }
     const dt = Math.min(delta, 0.05);
     if (isDragging) {
       idleTimer.current = 0;
@@ -71,7 +85,10 @@ function CameraRig({
   return null;
 }
 
-class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
+class CanvasBoundary extends Component<{
+  fallback: ReactNode;
+  children: ReactNode;
+}> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -83,37 +100,11 @@ class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNod
   }
 }
 
-function StaticScene({ panelOpen, onSceneReady, onHoverNode, onSelectNode, sound, theme }: SceneCanvasProps) {
+function StaticScene({ panelOpen, onSceneReady }: SceneCanvasProps) {
   useEffect(onSceneReady, [onSceneReady]);
-
   return (
-    <div className="pointer-events-none absolute inset-0 grid place-items-center">
-      <img src={logo} alt="" className="w-[min(38vw,340px)] object-contain" />
-      {!panelOpen && (
-        <div className="absolute inset-x-[8%] inset-y-[28%] grid grid-cols-2 content-between justify-items-center">
-          {siteContent.neuralNodes.map((node) => (
-            <button
-              key={node.id}
-              type="button"
-              data-scene-navigation
-              className={`pointer-events-auto rounded-xl border px-3 py-2 font-mono text-xs uppercase backdrop-blur-xl ${theme === 'dark' ? 'border-white/15 bg-[#070B1E]/72' : 'border-indigo-950/15 bg-white/74'}`}
-              onMouseEnter={() => {
-                sound.playHover();
-                onHoverNode(node.id);
-              }}
-              onMouseLeave={() => onHoverNode(null)}
-              onFocus={() => onHoverNode(node.id)}
-              onBlur={() => onHoverNode(null)}
-              onClick={() => {
-                sound.playClick();
-                onSelectNode(node.id);
-              }}
-            >
-              {node.index} / {node.label}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className={`neural-static-logo ${panelOpen ? 'is-expanded' : ''}`}>
+      <img src={logo} alt="" />
     </div>
   );
 }
@@ -121,7 +112,9 @@ function StaticScene({ panelOpen, onSceneReady, onHoverNode, onSelectNode, sound
 export const SceneCanvas = memo(function SceneCanvas(props: SceneCanvasProps) {
   const fallback = <StaticScene {...props} />;
   return (
-    <CanvasBoundary fallback={<div className="fixed inset-0 z-10">{fallback}</div>}>
+    <CanvasBoundary
+      fallback={<div className="fixed inset-0 z-10">{fallback}</div>}
+    >
       <WebGLScene {...props} fallback={fallback} />
     </CanvasBoundary>
   );
@@ -130,31 +123,36 @@ export const SceneCanvas = memo(function SceneCanvas(props: SceneCanvasProps) {
 function WebGLScene({
   theme,
   panelOpen,
+  activeNodeId,
   accentColor,
   hoveredNodeId,
-  activeNodeId,
   pointerRef,
-  sound,
   onLogoHover,
-  onHoverNode,
-  onSelectNode,
   onDragChange,
   onSceneReady,
   fallback,
 }: SceneCanvasProps & { fallback: ReactNode }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const arrowStateRef = useRef({
-    offsetX: 0,
-    offsetY: 0,
-    rotX: 0,
-    rotY: 0,
-    scale: 1,
-  });
+  const logoRef = useRef<THREE.Group>(null);
+  const [coarsePointer, setCoarsePointer] = useState(
+    () => matchMedia('(pointer: coarse)').matches,
+  );
+  useEffect(() => {
+    const query = matchMedia('(pointer: coarse)');
+    const sync = () => setCoarsePointer(query.matches);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
   const shadowCadence = useRef(1 / 30);
-  const [dpr, setDpr] = useState(() => Math.min(2, window.devicePixelRatio || 1));
+  const [dpr, setDpr] = useState(() =>
+    Math.min(2, window.devicePixelRatio || 1),
+  );
   const reducedMotion = Boolean(useReducedMotion());
   const [contextRevision, setContextRevision] = useState(0);
-  const refreshLighting = useCallback(() => setContextRevision((revision) => revision + 1), []);
+  const refreshLighting = useCallback(
+    () => setContextRevision((revision) => revision + 1),
+    [],
+  );
   const [unavailable, setUnavailable] = useState(false);
   const [logoHovered, setLogoHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -170,6 +168,7 @@ function WebGLScene({
   return (
     <div
       className="fixed inset-0 z-10 h-dvh w-screen touch-none select-none"
+      data-webgl-available={!unavailable ? 'true' : 'false'}
       data-cursor={isDragging ? 'grabbing' : logoHovered ? 'drag' : 'default'}
     >
       <Canvas
@@ -190,22 +189,29 @@ function WebGLScene({
           onSceneReady();
         }}
       >
-        <SceneLoop onUnavailable={setUnavailable} onRestored={refreshLighting} onDpr={setDpr} shadowCadence={shadowCadence} />
+        <SceneLoop
+          onUnavailable={setUnavailable}
+          onRestored={refreshLighting}
+          onDpr={setDpr}
+          shadowCadence={shadowCadence}
+        />
         <StudioLights
           key={contextRevision}
           theme={theme}
           accentColor={accentColor}
           logoHovered={logoHovered}
+          pointerRef={pointerRef}
+          reducedMotion={reducedMotion}
         />
 
         <Logo3D
+          logoRef={logoRef}
           reducedMotion={reducedMotion}
           theme={theme}
           panelOpen={panelOpen}
           accentColor={accentColor}
           hoveredNodeId={hoveredNodeId}
           pointerRef={pointerRef}
-          arrowStateRef={arrowStateRef}
           isDragging={isDragging}
           hovered={logoHovered}
           onHoverChange={handleHoverChange}
@@ -213,19 +219,17 @@ function WebGLScene({
         />
 
         <NeuralSynapses
-          reducedMotion={reducedMotion}
+          activeNodeId={activeNodeId}
           theme={theme}
+          reducedMotion={reducedMotion}
           panelOpen={panelOpen}
           hoveredNodeId={hoveredNodeId}
-          activeNodeId={activeNodeId}
-          arrowStateRef={arrowStateRef}
-          sound={sound}
-          onHoverNode={onHoverNode}
-          onSelectNode={onSelectNode}
+          logoRef={logoRef}
         />
 
         <OrbitControls
           ref={controlsRef}
+          enabled={!coarsePointer && !panelOpen && !reducedMotion}
           enableZoom={false}
           enablePan={false}
           enableDamping
@@ -240,11 +244,16 @@ function WebGLScene({
             onDragChange(false);
           }}
         />
-        <StudioShadow dark={theme === 'dark'} dragging={isDragging} cadence={shadowCadence} />
+        <StudioShadow
+          dark={theme === 'dark'}
+          dragging={isDragging}
+          cadence={shadowCadence}
+        />
         <CameraRig
           controlsRef={controlsRef}
           isDragging={isDragging}
           panelOpen={panelOpen}
+          reducedMotion={reducedMotion}
         />
       </Canvas>
       {unavailable && fallback}

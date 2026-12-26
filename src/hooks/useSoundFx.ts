@@ -7,6 +7,7 @@ export interface SoundFx {
   toggleMute: () => void;
   playHover: () => void;
   playClick: () => void;
+  playExpand: (opening?: boolean) => void;
   playLogoHover: () => void;
   playPanelToggle: (opening: boolean) => void;
   playThemeToggle: () => void;
@@ -19,6 +20,7 @@ export function useSoundFx(): SoundFx {
   });
 
   const ctxRef = useRef<AudioContext | null>(null);
+  const expandMix = useRef<GainNode | null>(null);
   const lastHoverRef = useRef(0);
   const mutedRef = useRef(muted);
   const unmuteTimer = useRef(0);
@@ -32,9 +34,6 @@ export function useSoundFx(): SoundFx {
           .webkitAudioContext;
       if (!AudioCtx) return null;
       ctxRef.current = new AudioCtx();
-    }
-    if (ctxRef.current.state === 'suspended') {
-      ctxRef.current.resume().catch(() => {});
     }
     return ctxRef.current;
   }, []);
@@ -56,29 +55,38 @@ export function useSoundFx(): SoundFx {
       type: OscillatorType = 'sine',
     ) => {
       const ctx = ensureContext();
-      if (!ctx || ctx.state !== 'running') return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freqStart, now);
-      osc.frequency.exponentialRampToValueAtTime(
-        Math.max(20, freqEnd),
-        now + duration,
-      );
+      if (!ctx) return;
+      const play = () => {
+        if (mutedRef.current || ctx.state !== 'running') return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(20, freqEnd),
+          now + duration,
+        );
 
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.onended = () => {
-        osc.disconnect();
-        gain.disconnect();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.onended = () => {
+          osc.disconnect();
+          gain.disconnect();
+        };
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
       };
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
+      if (ctx.state === 'running') play();
+      else if (navigator.userActivation?.isActive ?? true)
+        void ctx
+          .resume()
+          .then(play)
+          .catch(() => {});
     },
     [ensureContext],
   );
@@ -93,6 +101,58 @@ export function useSoundFx(): SoundFx {
   const playClick = useCallback(() => {
     tone(520, 190, 0.055, 0.035, 'sine');
   }, [tone]);
+
+  // Original Expand envelope recovered from the previous local build.
+  const playExpand = useCallback(
+    (opening = true) => {
+      const ctx = ensureContext();
+      if (!ctx) return;
+      const play = () => {
+        if (mutedRef.current || ctx.state !== 'running') return;
+        const now = ctx.currentTime;
+        expandMix.current?.gain.setTargetAtTime(0, now, 0.01);
+        const mix = ctx.createGain();
+        mix.gain.value = opening ? 0.48 : 0.3;
+        mix.connect(ctx.destination);
+        expandMix.current = mix;
+        const voices = [
+          [240, 620, 0, 0.18, 0.14],
+          [480, 1240, 0.025, 0.16, 0.08],
+        ];
+        voices.forEach(([low, high, offset, duration, volume], index) => {
+          const start = now + offset;
+          const voice = ctx.createOscillator();
+          const gain = ctx.createGain();
+          voice.frequency.setValueAtTime(opening ? low : high, start);
+          voice.frequency.exponentialRampToValueAtTime(
+            opening ? high : low,
+            start + duration,
+          );
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(volume, start + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+          voice.connect(gain).connect(mix);
+          voice.start(start);
+          voice.stop(start + duration);
+          voice.onended = () => {
+            voice.disconnect();
+            gain.disconnect();
+            if (index === voices.length - 1) {
+              mix.disconnect();
+              if (expandMix.current === mix) expandMix.current = null;
+            }
+          };
+        });
+      };
+      if (ctx.state === 'running') play();
+      else
+        void ctx
+          .resume()
+          .then(play)
+          .catch(() => {});
+    },
+    [ensureContext],
+  );
 
   const playLogoHover = useCallback(() => {
     const now = performance.now();
@@ -119,21 +179,43 @@ export function useSoundFx(): SoundFx {
   const toggleMute = useCallback(() => {
     const next = !mutedRef.current;
     mutedRef.current = next;
+    if (next && expandMix.current && ctxRef.current)
+      expandMix.current.gain.setTargetAtTime(
+        0,
+        ctxRef.current.currentTime,
+        0.01,
+      );
     setMuted(next);
     window.localStorage.setItem(MUTE_KEY, next ? '1' : '0');
     window.clearTimeout(unmuteTimer.current);
     if (!next) {
-      unmuteTimer.current = window.setTimeout(() => tone(520, 740, 0.06, 0.024, 'sine'), 10);
+      unmuteTimer.current = window.setTimeout(
+        () => tone(520, 740, 0.06, 0.024, 'sine'),
+        10,
+      );
     }
   }, [tone]);
 
-  return useMemo(() => ({
-    muted,
-    toggleMute,
-    playHover,
-    playClick,
-    playLogoHover,
-    playPanelToggle,
-    playThemeToggle,
-  }), [muted, toggleMute, playHover, playClick, playLogoHover, playPanelToggle, playThemeToggle]);
+  return useMemo(
+    () => ({
+      muted,
+      toggleMute,
+      playHover,
+      playClick,
+      playExpand,
+      playLogoHover,
+      playPanelToggle,
+      playThemeToggle,
+    }),
+    [
+      muted,
+      toggleMute,
+      playHover,
+      playClick,
+      playExpand,
+      playLogoHover,
+      playPanelToggle,
+      playThemeToggle,
+    ],
+  );
 }

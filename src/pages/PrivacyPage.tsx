@@ -1,13 +1,12 @@
-import { Link } from 'react-router-dom';
 import { contact, homePath, site } from '../config/site';
 import { emailUrl } from '../services/contact';
 
 export function PrivacyPage() {
   return (
     <main id="conteudo" className="legal-page wrap" tabIndex={-1}>
-      <Link className="quote-back" to={homePath}>
+      <a className="quote-back" href={homePath}>
         ← Voltar ao início
-      </Link>
+      </a>
       <header className="legal-header">
         <span className="quote-eyebrow">TRANSPARÊNCIA &amp; LGPD</span>
         <h1>Política de Privacidade</h1>

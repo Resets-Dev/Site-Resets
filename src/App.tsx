@@ -1,12 +1,23 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { AnimatePresence, LayoutGroup } from 'framer-motion';
 import { AtmosphericBackdrop } from './components/ui/AtmosphericBackdrop';
 import { CustomCursor } from './components/ui/CustomCursor';
 import { HudOverlay } from './components/ui/HudOverlay';
+import { NeuralNavigation } from './components/ui/NeuralNavigation';
 import { PanelShell } from './components/ui/PanelShell';
 import { Preloader } from './components/ui/Preloader';
 import { AboutPanel } from './components/ui/panels/AboutPanel';
 import { ContactPanel } from './components/ui/panels/ContactPanel';
-import { ServicesPanel } from './components/ui/panels/ServicesPanel';
+import { ProcessPanel } from './components/ui/panels/ProcessPanel';
+import { ProjectExperience } from './components/ui/panels/ProjectExperience';
 import { SystemsPanel } from './components/ui/panels/SystemsPanel';
 import {
   siteContent,
@@ -15,6 +26,7 @@ import {
   type SystemItem,
 } from './data/content';
 import { usePointerTracker } from './hooks/usePointerTracker';
+import { useDeviceMotion } from './hooks/useDeviceMotion';
 import { useSoundFx } from './hooks/useSoundFx';
 import { useTheme } from './hooks/useTheme';
 
@@ -29,7 +41,6 @@ export function App() {
   const sound = useSoundFx();
   const readout = useRef<HTMLDivElement>(null);
   const pointerRef = usePointerTracker(readout);
-
   const [sceneReady, setSceneReady] = useState(false);
   const [preloaderDone, setPreloaderDone] = useState(false);
   const markSceneReady = useCallback(() => setSceneReady(true), []);
@@ -40,54 +51,84 @@ export function App() {
   const [systemAccent, setSystemAccent] = useState<string | null>(null);
   const [logoHovered, setLogoHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-
   const [contactPreset, setContactPreset] = useState<{
     type?: string;
     message?: string;
   }>({});
-
-  const hoveredNodeAccent = useMemo(() => {
-    if (!hoveredNodeId) return null;
-    return (
-      siteContent.neuralNodes.find((n) => n.id === hoveredNodeId)
-        ?.accentColor ?? null
-    );
-  }, [hoveredNodeId]);
-
-  const effectiveAccent = systemAccent ?? hoveredNodeAccent;
-
-  const currentMeta = useMemo(() => {
-    if (!activePanel) return null;
-    if (activePanel === 'contato') {
-      return {
-        index: '05',
-        title: 'Iniciar Projeto',
-        subtitle:
-          'Descreva seu desafio e continue diretamente no WhatsApp da nossa equipe.',
-      };
-    }
-    const node = siteContent.neuralNodes.find((n) => n.id === activePanel);
-    if (!node) return null;
-    return {
-      index: node.index,
-      title: node.panelTitle,
-      subtitle: node.panelSubtitle,
-    };
-  }, [activePanel]);
-
+  const device = useDeviceMotion(pointerRef, activePanel === null);
+  const activeNode = siteContent.neuralNodes.find(
+    (node) => node.id === activePanel,
+  );
+  const accent =
+    systemAccent ??
+    siteContent.neuralNodes.find((node) => node.id === hoveredNodeId)
+      ?.accentColor ??
+    activeNode?.accentColor ??
+    null;
+  const origin = useRef<HTMLElement | null>(null);
+  const originCorner = useRef<string | undefined>(undefined);
   const handleSelectPanel = useCallback(
     (next: PanelId) => {
-      if (activePanelRef.current !== next) {
-        activePanelRef.current = next;
-        sound.playPanelToggle(next !== null);
-        setActivePanel(next);
+      if (activePanelRef.current === next) return;
+      if (activePanelRef.current === null) {
+        origin.current =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        originCorner.current = origin.current?.dataset.corner;
       }
+      activePanelRef.current = next;
+      if (next === 'sistemas-web' || next === 'apps-mobile') sound.playExpand();
+      else sound.playPanelToggle(next !== null);
+      setActivePanel(next);
       setHoveredNodeId(null);
       setSystemAccent(null);
+      if (next === null)
+        window.setTimeout(() => {
+          if (activePanelRef.current !== null) return;
+          const target = origin.current;
+          if (target?.isConnected) target.focus({ preventScroll: true });
+          else if (originCorner.current)
+            document
+              .querySelector<HTMLElement>(
+                `[data-corner="${originCorner.current}"]`,
+              )
+              ?.focus({ preventScroll: true });
+        }, 300);
     },
     [sound],
   );
-
+  const openContact = useCallback(() => {
+    const current = activePanelRef.current;
+    setContactPreset(
+      current === 'sistemas-web'
+        ? { type: 'Sistema Web Sob Medida' }
+        : current === 'apps-mobile'
+          ? { type: 'Aplicativo Mobile' }
+          : {},
+    );
+    handleSelectPanel('contato');
+  }, [handleSelectPanel]);
+  const handleRequestDemo = useCallback(
+    (system: SystemItem) => {
+      setContactPreset({
+        type: 'Solicitar Demo de Sistema',
+        message: `Olá! Gostaria de agendar uma demonstração do sistema ${system.name}.`,
+      });
+      handleSelectPanel('contato');
+    },
+    [handleSelectPanel],
+  );
+  const handleRequestQuote = useCallback(
+    (type: string, title: string) => {
+      setContactPreset({
+        type,
+        message: `Olá! Gostaria de solicitar um orçamento para ${title}.`,
+      });
+      handleSelectPanel('contato');
+    },
+    [handleSelectPanel],
+  );
   const handleLogoHover = useCallback(
     (hovered: boolean) => {
       setLogoHovered(hovered);
@@ -95,210 +136,116 @@ export function App() {
     },
     [sound],
   );
-
-  const handleRequestDemo = useCallback(
-    (system: SystemItem) => {
-      setContactPreset({
-        type: 'Solicitar Demo de Sistema',
-        message: `Olá! Gostaria de agendar uma demonstração do sistema ${system.name}.`,
-      });
-      setSystemAccent(null);
-      handleSelectPanel('contato');
-    },
-    [handleSelectPanel],
+  const scene = useDeferredValue(
+    useMemo(
+      () => ({
+        theme,
+        panelOpen: activePanel !== null,
+        activeNodeId: activeNode?.id ?? null,
+        accentColor:
+          systemAccent ??
+          siteContent.neuralNodes.find((node) => node.id === hoveredNodeId)
+            ?.accentColor ??
+          null,
+        hoveredNodeId,
+      }),
+      [theme, activePanel, activeNode, systemAccent, hoveredNodeId],
+    ),
   );
-
-  const handleRequestQuote = useCallback(
-    (projectChip: string, serviceTitle: string) => {
-      setContactPreset({
-        type: projectChip,
-        message: `Olá! Gostaria de solicitar um orçamento para ${serviceTitle}.`,
-      });
-      handleSelectPanel('contato');
-    },
-    [handleSelectPanel],
-  );
-
-  const isDark = theme === 'dark';
-  const activeNodeId: NeuralNodeId | null =
-    activePanel && activePanel !== 'contato' ? activePanel : null;
-
-  const scene = useDeferredValue(useMemo(() => ({
-    theme,
-    panelOpen: activePanel !== null,
-    accentColor: effectiveAccent,
-    hoveredNodeId,
-    activeNodeId,
-  }), [theme, activePanel, effectiveAccent, hoveredNodeId, activeNodeId]));
-
   return (
     <div
+      className={`neural-app ${preloaderDone ? 'has-custom-cursor' : ''}`}
       data-panel-open={activePanel !== null ? '' : undefined}
-      className={`${preloaderDone ? 'has-custom-cursor' : ''} relative h-dvh w-screen overflow-hidden transition-colors duration-500 ${
-        isDark ? 'text-[#F2F5FF]' : 'text-[#0B1024]'
-      }`}
     >
-      {/* Fundo espacial atmosférico (#050716 + 3 camadas desfocadas respirando + grid 4%) */}
-      <AtmosphericBackdrop theme={theme} accentColor={effectiveAccent} />
-
-      {/* Cena WebGL 3D (Seta de Reset chanfrada + Órbitas + Rede Neural Bézier) */}
+      <AtmosphericBackdrop theme={theme} accentColor={accent} />
       <Suspense fallback={null}>
         <SceneCanvas
           {...scene}
           pointerRef={pointerRef}
-          sound={sound}
           onLogoHover={handleLogoHover}
-          onHoverNode={setHoveredNodeId}
-          onSelectNode={handleSelectPanel}
           onDragChange={setIsDragging}
           onSceneReady={markSceneReady}
         />
       </Suspense>
-
-      {/* HUD Superior & Rodapé Direito */}
       <main className="contents">
-        <h1 className="sr-only">
-          Resets Dev — Desenvolvimento de software, criação de sites
-          profissionais, sistemas sob medida e soluções em tecnologia.
-        </h1>
-
         <HudOverlay
           theme={theme}
           onToggleTheme={toggleTheme}
           activePanel={activePanel}
-          onSelectPanel={handleSelectPanel}
+          onSelectPanel={(panel) =>
+            panel === 'contato' ? openContact() : handleSelectPanel(panel)
+          }
           readout={readout}
           sound={sound}
         />
-
-        {/* Drawer Glassmorphism flutuante acionado pelos 4 nós neurais ou CTA */}
-        <PanelShell
-          open={activePanel !== null}
-          index={currentMeta?.index ?? ''}
-          title={currentMeta?.title ?? ''}
-          subtitle={currentMeta?.subtitle ?? ''}
-          theme={theme}
-          sound={sound}
-          onClose={() => handleSelectPanel(null)}
-        >
-          {activePanel === 'sistemas-web' && (
-            <div className="flex flex-col gap-6">
-              <ServicesPanel
-                theme={theme}
+        <LayoutGroup>
+          <AnimatePresence initial={false}>
+            {!activePanel && (
+              <NeuralNavigation
+                key="home"
+                onSelect={handleSelectPanel}
+                onHover={setHoveredNodeId}
                 sound={sound}
-                nodeId="sistemas-web"
+                pointer={pointerRef}
+                device={device}
+              />
+            )}
+          </AnimatePresence>
+          <PanelShell
+            open={activePanel !== null}
+            panelId={activePanel}
+            index={activeNode?.index ?? ''}
+            title={activeNode?.panelTitle ?? 'Iniciar projeto'}
+            subtitle={
+              activeNode?.panelSubtitle ??
+              'Descreva seu desafio e converse diretamente com nossa equipe.'
+            }
+            theme={theme}
+            sound={sound}
+            onClose={() => handleSelectPanel(null)}
+          >
+            {(activePanel === 'sistemas-web' ||
+              activePanel === 'apps-mobile') && (
+              <ProjectExperience
+                key={activePanel}
+                isMobile={activePanel === 'apps-mobile'}
+                sound={sound}
                 onRequestQuote={handleRequestQuote}
+                onRequestDemo={handleRequestDemo}
               />
-              <div>
-                <p
-                  className={`mb-3 font-mono text-[10px] tracking-[0.2em] uppercase ${
-                    isDark ? 'text-white/45' : 'text-black/45'
-                  }`}
-                >
-                  Cases Web em destaque
-                </p>
-                <SystemsPanel
+            )}
+            {activePanel === 'como-trabalhamos' && (
+              <ProcessPanel sound={sound} onStartProject={openContact} />
+            )}
+            {activePanel === 'sobre-cases' && (
+              <div className="flex flex-col gap-7">
+                <AboutPanel
                   theme={theme}
                   sound={sound}
-                  filterIds={['gci-juridico', 'dw-engenharia']}
-                  onHoverAccent={setSystemAccent}
-                  onRequestDemo={handleRequestDemo}
+                  onStartProject={openContact}
                 />
+                <section>
+                  <h3 className="neural-eyebrow mb-3">Sistemas e projetos</h3>
+                  <SystemsPanel
+                    theme={theme}
+                    sound={sound}
+                    onHoverAccent={setSystemAccent}
+                    onRequestDemo={handleRequestDemo}
+                  />
+                </section>
               </div>
-            </div>
-          )}
-
-          {activePanel === 'apps-mobile' && (
-            <div className="flex flex-col gap-6">
-              <ServicesPanel
+            )}
+            {activePanel === 'contato' && (
+              <ContactPanel
                 theme={theme}
                 sound={sound}
-                nodeId="apps-mobile"
-                onRequestQuote={handleRequestQuote}
+                presetType={contactPreset.type}
+                presetMessage={contactPreset.message}
               />
-              <div>
-                <p
-                  className={`mb-3 font-mono text-[10px] tracking-[0.2em] uppercase ${
-                    isDark ? 'text-white/45' : 'text-black/45'
-                  }`}
-                >
-                  Case Mobile em destaque
-                </p>
-                <SystemsPanel
-                  theme={theme}
-                  sound={sound}
-                  filterIds={['gci-consulta']}
-                  onHoverAccent={setSystemAccent}
-                  onRequestDemo={handleRequestDemo}
-                />
-              </div>
-            </div>
-          )}
-
-          {activePanel === 'automacao-ia' && (
-            <div className="flex flex-col gap-6">
-              <ServicesPanel
-                theme={theme}
-                sound={sound}
-                nodeId="automacao-ia"
-                onRequestQuote={handleRequestQuote}
-              />
-              <div>
-                <p
-                  className={`mb-3 font-mono text-[10px] tracking-[0.2em] uppercase ${
-                    isDark ? 'text-white/45' : 'text-black/45'
-                  }`}
-                >
-                  Case de Automação
-                </p>
-                <SystemsPanel
-                  theme={theme}
-                  sound={sound}
-                  filterIds={['fluxo-chamados']}
-                  onHoverAccent={setSystemAccent}
-                  onRequestDemo={handleRequestDemo}
-                />
-              </div>
-            </div>
-          )}
-
-          {activePanel === 'sobre-cases' && (
-            <div className="flex flex-col gap-7">
-              <AboutPanel
-                theme={theme}
-                sound={sound}
-                onStartProject={() => handleSelectPanel('contato')}
-              />
-              <div>
-                <p
-                  className={`mb-3 font-mono text-[10px] tracking-[0.2em] uppercase ${
-                    isDark ? 'text-white/45' : 'text-black/45'
-                  }`}
-                >
-                  Todos os sistemas &amp; cases
-                </p>
-                <SystemsPanel
-                  theme={theme}
-                  sound={sound}
-                  onHoverAccent={setSystemAccent}
-                  onRequestDemo={handleRequestDemo}
-                />
-              </div>
-            </div>
-          )}
-
-          {activePanel === 'contato' && (
-            <ContactPanel
-              theme={theme}
-              sound={sound}
-              presetType={contactPreset.type}
-              presetMessage={contactPreset.message}
-            />
-          )}
-        </PanelShell>
+            )}
+          </PanelShell>
+        </LayoutGroup>
       </main>
-
-      {/* Cursor customizado discreto (desktop) */}
       {preloaderDone && (
         <CustomCursor
           theme={theme}
@@ -306,8 +253,6 @@ export function App() {
           isDragging={isDragging}
         />
       )}
-
-      {/* Preloader 0% -> 100% */}
       <Preloader
         sceneReady={sceneReady}
         theme={theme}
@@ -316,5 +261,4 @@ export function App() {
     </div>
   );
 }
-
 export default App;

@@ -14,7 +14,7 @@ export function AtmosphericBackdrop({
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-700 ${
+      className={`neural-atmosphere pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-700 ${
         isDark ? 'bg-[#050716]' : 'bg-[#EDF0F7]'
       }`}
     >

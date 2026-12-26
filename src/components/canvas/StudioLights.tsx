@@ -1,13 +1,16 @@
-import { memo, useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import { Lightformer } from '@react-three/drei/core/Lightformer.js';
 import * as THREE from 'three';
+import type { PointerCoords } from '../../hooks/usePointerTracker';
 import type { StudioTheme } from '../../hooks/useTheme';
 
 interface StudioLightsProps {
   theme: StudioTheme;
   accentColor: string | null;
   logoHovered: boolean;
+  pointerRef: RefObject<PointerCoords>;
+  reducedMotion: boolean;
 }
 
 const DEFAULT_DARK_ACCENT = new THREE.Color('#60A5FA');
@@ -17,10 +20,13 @@ export function StudioLights({
   theme,
   accentColor,
   logoHovered,
+  pointerRef,
+  reducedMotion,
 }: StudioLightsProps) {
   const accentLightRef = useRef<THREE.PointLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
   const targetColor = useRef(new THREE.Color('#60A5FA'));
+  const moduleColor = useRef(new THREE.Color());
 
   useFrame(({ scene }, delta) => {
     // Mantém o canvas WebGL transparente para revelar o fundo atmosférico desfocado
@@ -30,30 +36,37 @@ export function StudioLights({
 
     const dt = Math.min(delta, 0.05);
 
+    targetColor.current.copy(
+      theme === 'dark' ? DEFAULT_DARK_ACCENT : DEFAULT_LIGHT_ACCENT,
+    );
     if (accentColor) {
-      targetColor.current.set(accentColor);
-    } else {
-      targetColor.current.copy(
-        theme === 'dark' ? DEFAULT_DARK_ACCENT : DEFAULT_LIGHT_ACCENT,
-      );
+      // Retain the navy identity while the module colors light the edges.
+      targetColor.current.lerp(moduleColor.current.set(accentColor), 0.18);
     }
 
     if (accentLightRef.current) {
+      accentLightRef.current.position.x = THREE.MathUtils.lerp(
+        accentLightRef.current.position.x,
+        2.2 + (reducedMotion ? 0 : pointerRef.current.nx * 0.48),
+        1 - Math.exp(-4 * dt),
+      );
+      accentLightRef.current.position.y = THREE.MathUtils.lerp(
+        accentLightRef.current.position.y,
+        1.5 + (reducedMotion ? 0 : pointerRef.current.ny * 0.34),
+        1 - Math.exp(-4 * dt),
+      );
       accentLightRef.current.color.lerp(
         targetColor.current,
         1 - Math.exp(-6 * dt),
       );
-      const desiredIntensity = accentColor
-        ? theme === 'dark'
-          ? 24
-          : 15
-        : logoHovered
-          ? theme === 'dark'
-            ? 18
-            : 12
-          : theme === 'dark'
+      const desiredIntensity =
+        theme === 'dark'
+          ? logoHovered || accentColor
             ? 12
-            : 7;
+            : 9
+          : logoHovered || accentColor
+            ? 7.5
+            : 5.5;
       accentLightRef.current.intensity = THREE.MathUtils.lerp(
         accentLightRef.current.intensity,
         desiredIntensity,
@@ -100,7 +113,7 @@ export function StudioLights({
       <pointLight
         ref={accentLightRef}
         position={[2.2, 1.5, 2.8]}
-        intensity={isDark ? 12 : 7}
+        intensity={isDark ? 9 : 5.5}
         distance={14}
         decay={2}
       />
@@ -110,7 +123,11 @@ export function StudioLights({
   );
 }
 
-const StudioEnvironment = memo(function StudioEnvironment({ dark: isDark }: { dark: boolean }) {
+const StudioEnvironment = memo(function StudioEnvironment({
+  dark: isDark,
+}: {
+  dark: boolean;
+}) {
   const renderer = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const studio = useMemo(() => new THREE.Scene(), []);
@@ -118,7 +135,10 @@ const StudioEnvironment = memo(function StudioEnvironment({ dark: isDark }: { da
     () => new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }),
     [],
   );
-  const camera = useMemo(() => new THREE.CubeCamera(0.1, 1000, target), [target]);
+  const camera = useMemo(
+    () => new THREE.CubeCamera(0.1, 1000, target),
+    [target],
+  );
 
   useLayoutEffect(() => () => target.dispose(), [target]);
   useLayoutEffect(() => {
