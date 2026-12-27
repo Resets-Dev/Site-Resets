@@ -8,6 +8,7 @@ import {
   type NeuralNodeId,
 } from '../../data/content';
 import type { StudioTheme } from '../../hooks/useTheme';
+import type { SceneLayout } from './useSceneLayout';
 
 interface NeuralSynapsesProps {
   reducedMotion: boolean;
@@ -16,6 +17,9 @@ interface NeuralSynapsesProps {
   activeNodeId: NeuralNodeId | null;
   hoveredNodeId: NeuralNodeId | null;
   logoRef: RefObject<THREE.Group | null>;
+  sceneLayout: RefObject<SceneLayout>;
+  quality: RefObject<number>;
+  accentColor: string | null;
 }
 
 interface BranchProps {
@@ -27,6 +31,9 @@ interface BranchProps {
   connectsCore: boolean;
   isHovered: boolean;
   logoRef: RefObject<THREE.Group | null>;
+  sceneLayout: RefObject<SceneLayout>;
+  quality: RefObject<number>;
+  accentColor: string | null;
 }
 
 const PULSES_PER_LINE = 2;
@@ -40,12 +47,14 @@ function NeuralSynapseBranch({
   connectsCore,
   isHovered,
   logoRef,
+  sceneLayout,
+  quality,
+  accentColor,
 }: BranchProps) {
   const groupRef = useRef<THREE.Group>(null);
   const lineRef = useRef<ComponentRef<typeof QuadraticBezierLine>>(null);
   const originDotRef = useRef<THREE.Mesh>(null);
   const pulsesRef = useRef<THREE.InstancedMesh>(null);
-  const cardRef = useRef<HTMLElement | null>(null);
   const progressRef = useRef(
     Array.from(
       { length: PULSES_PER_LINE },
@@ -69,47 +78,67 @@ function NeuralSynapseBranch({
   const pulsePoint = useMemo(() => new THREE.Vector3(), []);
   const pulseMatrix = useMemo(() => new THREE.Matrix4(), []);
   const isDark = theme === 'dark';
+  const lineColor = useMemo(
+    () =>
+      new THREE.Color(
+        accentColor ?? (isDark ? '#6479D8' : '#4A5EC2'),
+      ).multiplyScalar(!isDark && accentColor ? 0.65 : 1),
+    [accentColor, isDark],
+  );
+  const pulseColor = useMemo(
+    () => new THREE.Color(accentColor ?? '#80A7FE'),
+    [accentColor],
+  );
 
   useFrame(({ camera, size }, delta) => {
     const group = groupRef.current;
     const logo = logoRef.current;
     if (!group) return;
-    const connectCore = panelOpen && connectsCore && size.width >= 768;
+    const connectCore =
+      panelOpen && connectsCore && sceneLayout.current.logo !== null;
     if ((panelOpen && !connectCore) || !logo) {
       group.visible = false;
       return;
     }
-    if (!cardRef.current?.isConnected) {
-      cardRef.current = document.querySelector<HTMLButtonElement>(
-        `[data-corner="${node.corner}"]`,
-      );
-    }
-    const card = connectCore
-      ? document.querySelector<HTMLElement>(
-          `[data-panel="${node.id}"] .neural-panel-heading`,
-        )
-      : cardRef.current;
-    if (!card) {
+    const rect = connectCore
+      ? sceneLayout.current.core
+      : sceneLayout.current.cards[node.id];
+    if (!rect) {
       group.visible = false;
       return;
     }
-    const rect = card.getBoundingClientRect();
     if (!rect.width || !rect.height) {
       group.visible = false;
       return;
     }
     group.visible = true;
     const dt = Math.min(delta, 0.12);
+    const ease = 1 - Math.exp(-6 * dt);
+    lineRef.current?.material.color.lerp(lineColor, ease);
+    if (originDotRef.current)
+      (
+        originDotRef.current.material as THREE.MeshStandardMaterial
+      ).emissive.lerp(pulseColor, ease);
+    if (pulsesRef.current)
+      (pulsesRef.current.material as THREE.MeshStandardMaterial).emissive.lerp(
+        pulseColor,
+        ease,
+      );
     logo.updateWorldMatrix(true, false);
     camera.updateMatrixWorld();
 
     // Original anchor on the sculpted logo; the other end follows the responsive HTML module.
-    if (connectCore) startVec.set(0.84, 0.38, 0.08);
+    const coreOnLeft =
+      connectCore && rect.right < (sceneLayout.current.logo?.left ?? 0);
+    if (connectCore) startVec.set(coreOnLeft ? -0.84 : 0.84, 0.38, 0.08);
     else startVec.fromArray(node.originAnchor);
     startVec.applyMatrix4(logo.matrixWorld);
     depthVec.set(0, 0, 0).project(camera);
-    const x =
-      connectCore || node.corner.endsWith('right') ? rect.left : rect.right;
+    const x = coreOnLeft
+      ? rect.right
+      : connectCore || node.corner.endsWith('right')
+        ? rect.left
+        : rect.right;
     const y = rect.top + rect.height * 0.5;
     endVec
       .set((x / size.width) * 2 - 1, 1 - (y / size.height) * 2, depthVec.z)
@@ -157,7 +186,9 @@ function NeuralSynapseBranch({
     const pulses = pulsesRef.current;
     if (!pulses) return;
     const speed = reducedMotion ? 0 : isHovered ? 0.92 : 0.34;
-    for (let i = 0; i < PULSES_PER_LINE; i++) {
+    const count = quality.current >= 2 ? 1 : PULSES_PER_LINE;
+    pulses.count = count;
+    for (let i = 0; i < count; i++) {
       progressRef.current[i] = (progressRef.current[i] + dt * speed) % 1;
       const p = progressRef.current[i];
       curve.getPoint(p, pulsePoint);
@@ -195,9 +226,9 @@ function NeuralSynapseBranch({
       <mesh ref={originDotRef}>
         <sphereGeometry args={[0.035, 16, 16]} />
         <meshStandardMaterial
-          color="#FFFFFF"
-          emissive={node.accentColor}
-          emissiveIntensity={isHovered ? 3 : 1.8}
+          color="#5B7197"
+          emissive="#80A7FE"
+          emissiveIntensity={isHovered ? 1.9 : 1.15}
           toneMapped={false}
         />
       </mesh>
@@ -207,10 +238,10 @@ function NeuralSynapseBranch({
         start={node.originAnchor}
         end={initialEnd}
         mid={initialMid}
-        color={isHovered ? node.accentColor : isDark ? '#6479D8' : '#4A5EC2'}
+        color={isDark ? '#6479D8' : '#4A5EC2'}
         lineWidth={isHovered ? 1.8 : 1.05}
         transparent
-        opacity={isHovered ? 0.9 : isDark ? 0.42 : 0.46}
+        opacity={isHovered ? 0.9 : isDark ? 0.42 : 0.62}
       />
       <instancedMesh
         ref={pulsesRef}
@@ -219,9 +250,9 @@ function NeuralSynapseBranch({
       >
         <sphereGeometry args={[0.031, 14, 14]} />
         <meshStandardMaterial
-          color="#FFFFFF"
-          emissive={node.accentColor}
-          emissiveIntensity={isHovered ? 3.6 : 2.4}
+          color="#5B7197"
+          emissive="#80A7FE"
+          emissiveIntensity={isHovered ? 2.2 : 1.4}
           toneMapped={false}
         />
       </instancedMesh>
@@ -245,6 +276,9 @@ export function NeuralSynapses(props: NeuralSynapsesProps) {
             props.hoveredNodeId === node.id || props.activeNodeId === node.id
           }
           logoRef={props.logoRef}
+          sceneLayout={props.sceneLayout}
+          quality={props.quality}
+          accentColor={props.accentColor}
         />
       ))}
     </group>

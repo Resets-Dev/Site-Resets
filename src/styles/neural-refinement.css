@@ -1,0 +1,1045 @@
+﻿/* Shared Neural stage and natural document flow. */
+html,
+body,
+#root {
+  height: auto;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+html[data-theme='light'] body {
+  background: #f1f3f7;
+  color: #172033;
+}
+.neural-app {
+  isolation: isolate;
+  min-height: 100dvh;
+  overflow: visible;
+  --module: #0b1025;
+  --surface: #091023;
+  --module-shadow: 0 6px 22px #05071632;
+}
+html[data-theme='light'] .neural-app {
+  --ink: #172033;
+  --muted: #536176;
+  --edge: #d4dce8;
+  --surface: #e7ebf2;
+  --module: #fafbfd;
+  --accent: #344684;
+  --primary: #171a4a;
+  --primary-ink: #fafbfd;
+  --module-shadow: 0 6px 24px #1720330d;
+}
+.neural-atmosphere {
+  transform: none;
+  background:
+    radial-gradient(ellipse at 18% 16%, #182752, transparent 62%),
+    radial-gradient(ellipse at 88% 86%, #181b46, transparent 60%), #050716;
+  transition: background-color 0.35s;
+  overflow: clip;
+}
+.neural-atmosphere[data-theme='light'] {
+  background:
+    radial-gradient(ellipse at 20% 10%, #fafbfd, transparent 65%),
+    radial-gradient(ellipse at 85% 80%, #e7ebf2, transparent 65%), #f1f3f7;
+}
+.neural-atmosphere-field,
+.neural-atmosphere-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.neural-atmosphere-grid {
+  background-image:
+    linear-gradient(to right, #8da1dd0d 1px, transparent 1px),
+    linear-gradient(to bottom, #8da1dd0d 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 87%);
+}
+.neural-atmosphere[data-theme='light'] .neural-atmosphere-grid {
+  background-image:
+    linear-gradient(to right, #53617610 1px, transparent 1px),
+    linear-gradient(to bottom, #53617610 1px, transparent 1px);
+}
+.neural-node,
+.neural-panel-heading,
+.neural-panel-content {
+  backdrop-filter: none;
+}
+.neural-node:hover,
+.neural-node:focus-visible {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--node-accent) 25%, transparent);
+}
+.neural-node:active {
+  border-color: var(--node-accent);
+}
+.neural-controls {
+  margin-inline-end: 168px;
+}
+.neural-hud-cta {
+  position: absolute;
+  top: max(36px, env(safe-area-inset-top));
+  right: max(36px, env(safe-area-inset-right));
+  bottom: auto;
+  left: auto;
+  transform: none;
+  pointer-events: auto;
+}
+.neural-app[data-panel-open] {
+  height: auto;
+  padding: 102px 32px 98px;
+}
+.neural-panel-shell,
+.neural-panel-shell[data-panel='sistemas-web'],
+.neural-panel-shell[data-panel='apps-mobile'] {
+  position: relative;
+  inset: auto;
+  margin-inline-start: 29%;
+  width: 71%;
+  max-width: 1180px;
+  min-width: 0;
+  gap: 0;
+  pointer-events: auto;
+}
+.neural-panel-toolbar {
+  position: sticky;
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 4;
+  display: flex;
+  justify-content: flex-start;
+  padding-block-end: 10px;
+  pointer-events: none;
+}
+.neural-back {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 10px 17px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--panel-accent) 45%, var(--edge));
+  background: var(--module);
+  color: var(--ink);
+  box-shadow: 0 4px 14px #05102124;
+  font: 700 11px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  transition:
+    transform 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.neural-back:hover {
+  border-color: var(--panel-accent);
+  transform: translateX(-2px);
+}
+.neural-back:active {
+  transform: scale(0.97);
+}
+.neural-back svg {
+  color: var(--panel-accent);
+}
+.neural-panel-shell .neural-panel-heading,
+.neural-panel-shell[data-panel='sistemas-web'] .neural-panel-heading,
+.neural-panel-shell[data-panel='apps-mobile'] .neural-panel-heading {
+  width: 100%;
+  margin: 0;
+  align-self: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  border-radius: 13px 13px 0 0;
+  padding: 19px 22px;
+  background: var(--module);
+  border: 1px solid var(--edge);
+}
+.neural-panel-title h2 {
+  font-size: clamp(22px, 2vw, 32px);
+}
+.neural-panel-title p {
+  font-size: 14px;
+  max-width: 75ch;
+}
+.neural-panel-shell .neural-panel-content,
+.neural-panel-shell[data-panel='sistemas-web'] .neural-panel-content,
+.neural-panel-shell[data-panel='apps-mobile'] .neural-panel-content {
+  width: 100%;
+  overflow: visible;
+  overscroll-behavior: auto;
+  flex: auto;
+  padding: clamp(16px, 2.4vw, 28px);
+  pointer-events: auto;
+  border: 1px solid var(--edge);
+  border-top: 0;
+  border-radius: 0 0 13px 13px;
+  background: var(--module);
+}
+.neural-panel-shell[data-panel='sistemas-web'] .neural-panel-heading::after,
+.neural-panel-shell[data-panel='apps-mobile'] .neural-panel-heading::after {
+  left: calc(50% - 3px);
+}
+.panel-logo-control {
+  display: block;
+  position: fixed;
+  left: 15%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: min(23vw, 300px);
+  height: min(23vw, 300px);
+  pointer-events: none;
+  visibility: hidden;
+}
+.neural-panel-shell .project-experience {
+  height: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  pointer-events: auto;
+}
+.neural-panel-shell .project-orbit {
+  grid-column: 1;
+  grid-row: 1;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  padding: 22px 0 0;
+  gap: clamp(14px, 2.5vw, 32px);
+}
+.project-node {
+  align-items: stretch;
+}
+.project-links {
+  top: -24px;
+  left: 0;
+  width: 100%;
+  height: 120px;
+}
+.project-emblem {
+  box-shadow: 0 3px 16px
+    color-mix(in srgb, var(--project-accent) 20%, transparent);
+}
+.project-launch-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-wrap: balance;
+  min-height: 44px;
+  padding: 9px 13px;
+  width: fit-content;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  text-transform: uppercase;
+  font: 700 10px/1.35 var(--font-mono);
+  letter-spacing: 0.045em;
+  transition:
+    transform 0.18s,
+    opacity 0.18s;
+}
+.project-trigger:hover .project-launch-label {
+  transform: translateY(-2px);
+  opacity: 0.88;
+}
+.project-description {
+  padding: 14px 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid
+    color-mix(in srgb, var(--project-accent) 50%, var(--edge));
+  border-radius: 0;
+}
+.project-description > p {
+  font-size: 14px;
+}
+.project-detail {
+  font-size: 13px;
+}
+.project-detail summary,
+.project-actions :is(a, button) {
+  min-height: 44px;
+}
+.project-stack {
+  color: var(--muted);
+  font: 500 10px/1.6 var(--font-mono);
+  letter-spacing: 0.025em;
+}
+.neural-panel-shell .project-service {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: auto;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  background: transparent;
+  padding: 18px 0 0;
+}
+.project-service h3 {
+  font-size: 14px;
+}
+.project-service p {
+  font-size: 13px;
+}
+.project-device-preview {
+  padding: 8px 0;
+}
+.phone-mockup--compact {
+  width: min(260px, 100%);
+  transform: perspective(900px) rotateY(-7deg) rotateX(2deg);
+  box-shadow: 6px 12px 20px #01081945;
+}
+.phone-mockup--compact .phone-screen {
+  min-height: 345px;
+}
+.neural-process {
+  grid-template-columns: minmax(160px, 0.8fr) minmax(0, 1.3fr);
+  gap: 20px 28px;
+}
+.process-rail {
+  grid-row: 1 / span 2;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+}
+.process-rail::before,
+.process-rail::after {
+  top: 22px;
+  left: 21px;
+  width: 2px;
+  height: calc(100% - 44px);
+  right: auto;
+}
+.process-rail::after {
+  height: calc((100% - 44px) * var(--progress));
+  transition: height 0.3s;
+}
+.process-rail li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.process-rail button {
+  flex: none;
+}
+.process-rail-label {
+  position: static;
+  transform: none;
+  font-size: 10px;
+  white-space: normal;
+}
+.process-step {
+  align-self: start;
+  padding: 22px;
+  background: color-mix(in srgb, var(--module) 96%, var(--panel-accent));
+}
+.process-step h3 {
+  font-size: clamp(21px, 2.2vw, 30px);
+}
+.process-actions {
+  grid-column: 2;
+  align-self: end;
+  flex-wrap: wrap;
+}
+.about-editorial {
+  display: grid;
+  gap: 25px;
+}
+.about-editorial > div:first-child {
+  max-width: 80ch;
+}
+.about-editorial > div:first-child h3 {
+  font-size: clamp(24px, 2.25vw, 33px);
+}
+.about-editorial > div:first-child p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.about-approach {
+  border-top: 1px solid var(--edge);
+  padding-top: 18px;
+}
+.about-approach-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.about-approach-item {
+  padding-inline-start: 12px;
+  border-left: 1px solid var(--panel-accent);
+}
+.about-approach-item p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.about-editorial .about-founders__card {
+  background: transparent;
+  box-shadow: none;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 16px 0;
+  grid-template-columns: minmax(72px, 25%) 1fr;
+}
+.systems-index {
+  display: grid;
+}
+.systems-index-row {
+  display: grid;
+  grid-template-columns: 65px minmax(0, 1fr);
+  gap: 12px;
+  padding: 20px 0;
+  border-top: 1px solid var(--edge);
+}
+.systems-index-id {
+  color: var(--muted);
+  font: 600 10px/1.5 var(--font-mono);
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.systems-index-id i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex: none;
+}
+.systems-index-row h3 {
+  font: 700 18px/1.3 var(--font-display);
+  margin-block: 4px 7px;
+}
+.systems-index-row p:not(.neural-eyebrow, .project-stack) {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.systems-index-row .project-actions {
+  margin-top: 8px;
+  border: 0;
+}
+.neural-panel-shell[data-panel='contato'] :is(input, textarea, button) {
+  min-height: 44px;
+}
+.neural-panel-shell[data-panel='contato'] :is(input, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1050px) {
+  .neural-app,
+  .neural-app[data-panel-open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    height: auto;
+    min-height: 100dvh;
+    padding: max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    gap: 12px;
+  }
+  .neural-app[data-panel-open] {
+    grid-template-rows: auto auto auto auto;
+  }
+  .neural-hud {
+    display: contents;
+  }
+  .neural-header {
+    grid-row: 1;
+    grid-column: 1;
+    z-index: 25;
+    position: relative;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+  }
+  .neural-brand {
+    min-width: 0;
+    gap: 4px;
+  }
+  .neural-brand button {
+    font-size: 15px;
+    min-height: 28px;
+    gap: 4px;
+  }
+  .neural-brand-caption {
+    font-size: 8px;
+    letter-spacing: 0.055em;
+  }
+  .neural-brand-mode {
+    white-space: nowrap;
+  }
+  .neural-controls {
+    margin: 0;
+    gap: 4px;
+    flex: none;
+  }
+  .neural-readout,
+  .neural-desktop-hint {
+    display: none;
+  }
+  .neural-icon-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+  .neural-hud-cta {
+    position: relative;
+    inset: auto;
+    transform: none;
+    z-index: 24;
+    grid-row: 3;
+    grid-column: 1;
+    justify-self: center;
+    min-height: 44px;
+    max-width: 100%;
+  }
+  .neural-footer {
+    position: relative;
+    inset: auto;
+    z-index: 24;
+    grid-row: 4;
+    grid-column: 1;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 4px;
+    justify-content: center;
+    align-items: center;
+  }
+  .neural-footer-signal {
+    align-items: center;
+  }
+  .neural-location {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 12px;
+    font-size: 9px;
+  }
+  .neural-location a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .neural-socials {
+    gap: clamp(4px, 1.5vw, 10px);
+    justify-content: center;
+  }
+  .neural-socials a {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+  .neural-navigation {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(150px, 1fr) auto;
+    gap: 8px 10px;
+    align-content: center;
+    align-items: center;
+    justify-items: center;
+    padding: 12px 0;
+    min-height: 310px;
+  }
+  .neural-app[data-panel-open] .neural-navigation[data-motion-pop-id] {
+    grid-row: auto;
+    grid-column: auto;
+  }
+  .neural-node {
+    position: relative;
+    inset: auto !important;
+    translate: none;
+    width: min(100%, 240px);
+    min-height: 58px;
+    padding: 10px;
+    max-width: 100%;
+  }
+  .neural-node[data-corner='top-left'] {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .neural-node[data-corner='top-right'] {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .neural-node[data-corner='bottom-left'] {
+    grid-row: 3;
+    grid-column: 1;
+  }
+  .neural-node[data-corner='bottom-right'] {
+    grid-row: 3;
+    grid-column: 2;
+  }
+  .neural-node-meta {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .neural-node-desc {
+    font-size: 9px;
+    letter-spacing: 0.045em;
+  }
+  .neural-navigation .neural-logo-touch {
+    position: relative;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    inset: auto;
+    transform: none;
+    translate: none;
+    display: block;
+    width: min(46vw, 205px);
+    height: min(46vw, 205px);
+    touch-action: none;
+    pointer-events: auto;
+    align-self: center;
+  }
+  .neural-touch-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: calc(58px + 20px);
+    width: auto;
+    transform: none;
+    display: block;
+    text-align: center;
+    pointer-events: none;
+  }
+  .neural-home-links--mobile {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .neural-home-links:not(.neural-home-links--mobile) {
+    display: none;
+  }
+  .neural-panel-shell,
+  .neural-panel-shell[data-panel='sistemas-web'],
+  .neural-panel-shell[data-panel='apps-mobile'] {
+    grid-row: 2;
+    grid-column: 1;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    margin: 0;
+    max-width: none;
+  }
+  /* Keep the exiting panel's fade inside the scene row without contributing
+     its content height to the returning navigation's grid tracks. */
+  .neural-app:not([data-panel-open]) .neural-panel-shell {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    overflow: clip;
+    overflow-anchor: none;
+    pointer-events: none;
+  }
+  .neural-panel-toolbar {
+    top: max(8px, env(safe-area-inset-top));
+    padding-bottom: 9px;
+  }
+  .neural-panel-shell .neural-panel-heading,
+  .neural-panel-shell[data-panel='sistemas-web'] .neural-panel-heading,
+  .neural-panel-shell[data-panel='apps-mobile'] .neural-panel-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px;
+    align-items: center;
+    padding: 0 0 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    gap: 8px;
+  }
+  .neural-panel-heading::before {
+    display: none;
+  }
+  .neural-panel-title {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 12px;
+    border: 1px solid var(--edge);
+    border-radius: 11px;
+    background: var(--module);
+  }
+  .neural-panel-title h2 {
+    font-size: clamp(16px, 4.5vw, 24px);
+    line-height: 1.25;
+    letter-spacing: 0.025em;
+  }
+  .neural-panel-title p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .neural-panel-title .neural-eyebrow {
+    font-size: 8px;
+    letter-spacing: 0.06em;
+  }
+  .neural-panel-heading .panel-logo-control {
+    display: block;
+    visibility: visible;
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    inset: auto;
+    translate: none;
+    transform: none;
+    align-self: center;
+    justify-self: center;
+    width: 88px;
+    height: 100px;
+    touch-action: none;
+    pointer-events: auto;
+  }
+  .neural-panel-shell .neural-panel-content,
+  .neural-panel-shell[data-panel='sistemas-web'] .neural-panel-content,
+  .neural-panel-shell[data-panel='apps-mobile'] .neural-panel-content {
+    padding: 14px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+  }
+  .neural-panel-shell[data-panel='sistemas-web'] .neural-panel-heading::after,
+  .neural-panel-shell[data-panel='apps-mobile'] .neural-panel-heading::after {
+    display: none;
+  }
+  .neural-panel-shell .project-orbit {
+    gap: 16px;
+    padding-top: 14px;
+  }
+  .project-description {
+    padding-top: 12px;
+  }
+  .project-category,
+  .project-status {
+    font-size: 10px;
+  }
+  .project-node-title {
+    font-size: 13px;
+  }
+  .project-launch-label {
+    font-size: 9px;
+  }
+  .project-emblem {
+    width: 86px;
+    height: 86px;
+  }
+  .project-links {
+    height: 100px;
+    top: -14px;
+  }
+  .project-experience--mobile .project-orbit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-experience--mobile .project-node {
+    display: flex;
+  }
+  .project-experience--mobile .project-trigger {
+    display: flex;
+    text-align: center;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .project-experience--mobile .project-emblem {
+    width: 85px;
+    height: 85px;
+  }
+  .project-experience--mobile .project-device-preview {
+    grid-row: 2;
+    border-top: 1px solid var(--edge);
+    padding-block: 15px;
+  }
+  .project-experience--mobile .project-device-preview::before {
+    display: none;
+  }
+  .phone-mockup--compact {
+    width: min(260px, 100%);
+    transform: none;
+  }
+  .neural-panel-shell .project-service {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .neural-process {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .process-rail {
+    grid-row: 1;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 0;
+    padding: 0 0 22px;
+  }
+  .process-rail::before,
+  .process-rail::after {
+    top: 22px;
+    left: 22px;
+    right: 22px;
+    height: 2px;
+    width: auto;
+  }
+  .process-rail::after {
+    right: auto;
+    width: calc((100% - 44px) * var(--progress));
+    transition: width 0.3s;
+  }
+  .process-rail li {
+    display: block;
+  }
+  .process-rail-label {
+    position: absolute;
+    top: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 7px;
+    white-space: nowrap;
+  }
+  .process-step {
+    padding: 16px;
+  }
+  .process-actions {
+    grid-column: 1;
+  }
+  .about-approach-list {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .systems-index-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .neural-primary,
+  .neural-secondary {
+    min-height: 44px;
+  }
+}
+@media (max-width: 430px) {
+  .neural-panel-shell[data-panel='sistemas-web'] .project-orbit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .project-experience:not(.project-experience--mobile) .project-links {
+    display: none;
+  }
+  .project-experience:not(.project-experience--mobile)
+    .project-node
+    + .project-node {
+    border-top: 1px solid var(--edge);
+    padding-top: 20px;
+  }
+  .neural-panel-shell .neural-panel-content {
+    padding: 12px;
+  }
+  .process-rail-label {
+    display: none;
+  }
+  .process-rail {
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 350px) {
+  .neural-app,
+  .neural-app[data-panel-open] {
+    padding-inline: max(8px, env(safe-area-inset-left));
+  }
+  .neural-node {
+    padding: 8px;
+  }
+  .neural-node-meta {
+    display: block;
+  }
+  .neural-node-indicator {
+    display: inline-block;
+    margin-right: 4px;
+  }
+  .neural-node-meta strong {
+    display: block;
+    margin-top: 2px;
+  }
+  .neural-panel-shell .neural-panel-content {
+    padding-inline: 8px;
+  }
+}
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 540px) {
+  .neural-navigation {
+    min-height: 260px;
+    grid-template-rows: auto 120px auto;
+  }
+  .neural-navigation .neural-logo-touch {
+    width: 126px;
+    height: 126px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neural-back,
+  .project-launch-label,
+  .neural-atmosphere,
+  .process-rail::after {
+    transition: none;
+  }
+}
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1050px) {
+  .neural-panel-title {
+    max-width: none;
+    min-width: 0;
+  }
+  .neural-hud-cta:hover {
+    transform: translateY(-1px);
+  }
+  .neural-panel-shell .project-service .neural-primary {
+    display: inline-flex;
+  }
+  .project-experience--mobile .project-node {
+    display: contents;
+  }
+  .project-experience--mobile .project-trigger {
+    grid-row: 1;
+  }
+  .project-experience--mobile .project-description {
+    grid-row: 3;
+  }
+  .project-experience--mobile .project-device-preview {
+    grid-row: 2;
+  }
+  .project-experience--mobile .project-links {
+    display: none;
+  }
+  .project-experience--mobile .project-device-preview::before {
+    display: block;
+    top: -10px;
+    height: 10px;
+    opacity: 0.65;
+    box-shadow: none;
+  }
+  .neural-navigation .neural-touch-hint {
+    bottom: max(80px, calc(50% - min(25vw, 120px) - 24px));
+  }
+}
+@media (max-width: 430px) {
+  .project-experience:not(.project-experience--mobile)
+    .project-node
+    + .project-node::before {
+    content: '';
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    height: 23px;
+    width: 1px;
+    background: linear-gradient(transparent, var(--panel-accent));
+  }
+}
+/* The desktop logo is anchored outside the animated heading so shared-layout
+   transitions never change its coordinate system. */
+.panel-logo-anchor-desktop {
+  display: block;
+  position: fixed;
+  left: 15%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: min(23vw, 300px);
+  height: min(23vw, 300px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.neural-panel-heading .panel-logo-control {
+  display: none;
+}
+.neural-desktop-hint[hidden] {
+  display: none;
+}
+.neural-app[data-panel-open] .neural-hud {
+  display: contents;
+}
+.neural-app[data-panel-open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: max(30px, env(safe-area-inset-top))
+    max(32px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+    max(32px, env(safe-area-inset-left));
+}
+.neural-app[data-panel-open] .neural-header {
+  grid-row: 1;
+  position: relative;
+  z-index: 25;
+}
+.neural-app[data-panel-open] .neural-panel-shell {
+  grid-row: 2;
+  align-self: start;
+}
+.neural-app[data-panel-open] .neural-footer {
+  grid-row: 3;
+  position: relative;
+  z-index: 24;
+}
+.neural-app[data-panel-open] .neural-hud-cta {
+  top: max(30px, env(safe-area-inset-top));
+  right: max(32px, env(safe-area-inset-right));
+}
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1050px) {
+  .panel-logo-anchor-desktop {
+    display: none;
+  }
+  .neural-panel-heading .panel-logo-control {
+    display: block;
+  }
+  .neural-app[data-panel-open] {
+    grid-template-rows: auto auto auto auto;
+    gap: 12px;
+    padding: max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+  }
+  .neural-app[data-panel-open] .neural-hud-cta {
+    grid-row: 3;
+    inset: auto;
+  }
+  .neural-app[data-panel-open] .neural-footer {
+    grid-row: 4;
+  }
+}
+@media (max-width: 350px) {
+  .neural-app[data-panel-open] {
+    padding-inline: max(8px, env(safe-area-inset-left));
+  }
+}
+@media (pointer: fine) and (max-width: 767px) {
+  .neural-navigation .neural-logo-touch,
+  .neural-panel-heading .panel-logo-control {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .neural-navigation .neural-touch-hint {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (min-width: 1051px) {
+  .panel-logo-anchor-desktop {
+    visibility: visible;
+    pointer-events: auto;
+    touch-action: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neural-navigation .neural-logo-touch,
+  .neural-panel-heading .panel-logo-control,
+  .panel-logo-anchor-desktop {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .neural-navigation .neural-touch-hint {
+    display: none;
+  }
+}

@@ -73,23 +73,23 @@ export function HudOverlay({
           >
             {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          <button
-            className="neural-primary neural-hud-cta"
-            onClick={() => {
-              sound.playClick();
-              onSelectPanel(activePanel === 'contato' ? null : 'contato');
-            }}
-          >
-            Iniciar projeto <ArrowUpRight size={17} />
-          </button>
         </div>
       </header>
+      <button
+        className="neural-primary neural-hud-cta"
+        onClick={() => {
+          sound.playClick();
+          onSelectPanel(activePanel === 'contato' ? null : 'contato');
+        }}
+      >
+        Iniciar projeto <ArrowUpRight size={17} />
+      </button>
       <footer className="neural-footer">
         <span className="neural-location">
           Manaus, AM · Brasil <a href="/privacidade.html">Privacidade</a>
         </span>
         <div className="neural-footer-signal">
-          <span className="neural-desktop-hint">
+          <span className="neural-desktop-hint" hidden={activePanel !== null}>
             <Move3D size={13} /> Arraste a logo 3D
           </span>
           <nav aria-label="Redes sociais" className="neural-socials">

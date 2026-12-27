@@ -28,13 +28,16 @@ export function useDeviceMotion(
   });
   const [tracking, setTracking] = useState(false);
   const dragging = useRef(false);
+  const requesting = useRef(false);
   const requestPermission = useCallback(async () => {
     if (
       permission !== 'prompt' ||
+      requesting.current ||
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return;
     const sensor = window.DeviceOrientationEvent as OrientationConstructor;
+    requesting.current = true;
     try {
       setPermission(
         (await sensor.requestPermission?.()) === 'granted'
@@ -43,6 +46,8 @@ export function useDeviceMotion(
       );
     } catch {
       setPermission('denied');
+    } finally {
+      requesting.current = false;
     }
   }, [permission]);
 
@@ -53,10 +58,12 @@ export function useDeviceMotion(
     let filteredX = 0;
     let filteredY = 0;
     let listening = false;
+    let lastSample = 0;
 
     function reset() {
       base = null;
       filteredX = filteredY = 0;
+      lastSample = 0;
       if (touch.matches) pointer.current.nx = pointer.current.ny = 0;
       document.documentElement.style.removeProperty('--device-x');
       document.documentElement.style.removeProperty('--device-y');
@@ -64,6 +71,10 @@ export function useDeviceMotion(
 
     function orient(event: DeviceOrientationEvent) {
       if (event.beta == null || event.gamma == null || dragging.current) return;
+      const now = performance.now();
+      if (now - lastSample < 25) return;
+      const damping = 1 - Math.exp(-Math.min(100, now - lastSample) / 110);
+      lastSample = now;
       if (!base) {
         base = { beta: event.beta, gamma: event.gamma };
         setTracking(true);
@@ -71,22 +82,14 @@ export function useDeviceMotion(
       const angle =
         ((screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI) /
         180;
-      const x = angleDelta(event.gamma, base.gamma) / 27;
-      const y = angleDelta(event.beta, base.beta) / 30;
+      const x = angleDelta(event.gamma, base.gamma) / 21;
+      const y = angleDelta(event.beta, base.beta) / 24;
       const targetX = clamp(x * Math.cos(angle) + y * Math.sin(angle));
       const targetY = clamp(y * Math.cos(angle) - x * Math.sin(angle));
-      filteredX += (targetX - filteredX) * 0.16;
-      filteredY += (targetY - filteredY) * 0.16;
+      filteredX += (targetX - filteredX) * damping;
+      filteredY += (targetY - filteredY) * damping;
       pointer.current.nx = filteredX;
       pointer.current.ny = filteredY;
-      document.documentElement.style.setProperty(
-        '--device-x',
-        `${filteredX * 24}px`,
-      );
-      document.documentElement.style.setProperty(
-        '--device-y',
-        `${filteredY * 18}px`,
-      );
     }
 
     function sync() {

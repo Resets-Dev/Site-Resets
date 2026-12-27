@@ -16,12 +16,8 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
   const isDark = theme === 'dark';
   const { about } = siteContent;
 
-  const cardSurface = isDark
-    ? 'border-white/10 bg-white/[0.03]'
-    : 'border-black/10 bg-black/[0.025]';
-
   return (
-    <div className="flex flex-col gap-6">
+    <div className="about-editorial">
       {/* Manifesto */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -49,29 +45,8 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
         </div>
       </motion.div>
 
-      {/* Metrics */}
-      <div className="grid grid-cols-2 gap-2.5">
-        {about.metrics.map((metric) => (
-          <div
-            key={metric.label}
-            className={`rounded-xl border p-3.5 ${cardSurface}`}
-          >
-            <div className="font-mono text-xl font-semibold tracking-tight sm:text-2xl">
-              {metric.value}
-            </div>
-            <p
-              className={`mt-1 text-[11px] leading-snug ${
-                isDark ? 'text-white/55' : 'text-black/55'
-              }`}
-            >
-              {metric.label}
-            </p>
-          </div>
-        ))}
-      </div>
-
       {/* Differentials */}
-      <div>
+      <section className="about-approach">
         <p
           className={`mb-2.5 font-mono text-[10px] tracking-[0.2em] uppercase ${
             isDark ? 'text-white/45' : 'text-black/45'
@@ -79,12 +54,9 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
         >
           Abordagem &amp; Diferenciais
         </p>
-        <div className="flex flex-col gap-2.5">
+        <div className="about-approach-list">
           {about.differentials.map((item, idx) => (
-            <div
-              key={item.title}
-              className={`rounded-xl border p-3.5 ${cardSurface}`}
-            >
+            <div key={item.title} className="about-approach-item">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[10px] opacity-45">
                   0{idx + 1}
@@ -103,9 +75,12 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      <section className="about-founders" aria-labelledby="about-founders-heading">
+      <section
+        className="about-founders"
+        aria-labelledby="about-founders-heading"
+      >
         <h3
           id="about-founders-heading"
           className={`font-mono text-[11px] font-semibold tracking-[0.2em] uppercase ${
@@ -119,7 +94,7 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
             <article
               key={founder.id}
               data-founder={founder.id}
-              className={`about-founders__card border ${cardSurface}`}
+              className="about-founders__card"
             >
               <div className="about-founders__portrait">
                 <img
@@ -134,12 +109,15 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
               <div className="about-founders__profile">
                 <h4 className="about-founders__name">{founder.name}</h4>
                 <p className="about-founders__role">
-                  <span className={`font-semibold ${isDark ? 'text-indigo-300' : 'text-indigo-700'}`}>
+                  <span
+                    className={`font-semibold ${isDark ? 'text-indigo-300' : 'text-indigo-700'}`}
+                  >
                     {founder.role}
                   </span>
                   <span>{founder.specialty}</span>
                 </p>
                 <p className="about-founders__education">{founder.education}</p>
+                <p className="about-founders__education">{founder.focus}</p>
               </div>
               <div className="about-founders__socials">
                 <a
@@ -153,7 +131,10 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
                 >
                   GitHub <ArrowUpRight size={12} aria-hidden="true" />
                 </a>
-                <FounderInstagramLink name={founder.name} href={founder.instagram} />
+                <FounderInstagramLink
+                  name={founder.name}
+                  href={founder.instagram}
+                />
               </div>
             </article>
           ))}
@@ -167,11 +148,7 @@ export function AboutPanel({ theme, sound, onStartProject }: AboutPanelProps) {
           onStartProject();
         }}
         onMouseEnter={sound.playHover}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-5 py-3 font-mono text-[11px] font-semibold tracking-[0.16em] uppercase transition-all ${
-          isDark
-            ? 'border-white/25 bg-[#F2F2F0] text-[#0A0A0A] hover:bg-white'
-            : 'border-black/25 bg-[#0A0A0A] text-[#F2F2F0] hover:bg-black/85'
-        }`}
+        className="neural-primary justify-self-start"
       >
         <span>CONVERSAR SOBRE SEU PROJETO</span>
         <ArrowUpRight size={14} />

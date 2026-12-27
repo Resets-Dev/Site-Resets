@@ -18,7 +18,7 @@ export function useTheme() {
       'meta[name="theme-color"]',
     );
     if (meta) {
-      meta.content = theme === 'dark' ? '#050716' : '#EDF0F7';
+      meta.content = theme === 'dark' ? '#050716' : '#F1F3F7';
     }
     window.localStorage.setItem(THEME_KEY, theme);
   }, [theme]);

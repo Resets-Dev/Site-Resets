@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
-import { useRef, type PointerEvent } from 'react';
+import { notifySceneLayout } from '../canvas/useSceneLayout';
+import { LogoTouchControl } from './LogoTouchControl';
 import { siteContent, type NeuralNodeId } from '../../data/content';
 import type { SoundFx } from '../../hooks/useSoundFx';
 import type { PointerCoords } from '../../hooks/usePointerTracker';
@@ -11,38 +12,18 @@ export function NeuralNavigation({
   sound,
   pointer,
   device,
+  ref,
 }: {
   onSelect: (id: NeuralNodeId) => void;
   onHover: (id: NeuralNodeId | null) => void;
   sound: SoundFx;
   pointer: React.RefObject<PointerCoords>;
   device: ReturnType<typeof useDeviceMotion>;
+  ref?: React.Ref<HTMLElement>;
 }) {
-  const touch = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  function start(event: PointerEvent<HTMLButtonElement>) {
-    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
-    touch.current = { x: event.clientX, y: event.clientY, moved: false };
-    device.dragging.current = true;
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-  function move(event: PointerEvent<HTMLButtonElement>) {
-    if (!touch.current) return;
-    const dx = event.clientX - touch.current.x;
-    const dy = event.clientY - touch.current.y;
-    if (Math.hypot(dx, dy) > 5) touch.current.moved = true;
-    pointer.current.nx = Math.max(-1, Math.min(1, dx / 85));
-    pointer.current.ny = Math.max(-1, Math.min(1, -dy / 85));
-  }
-  function end() {
-    device.dragging.current = false;
-    if (!device.tracking) pointer.current.nx = pointer.current.ny = 0;
-    if (touch.current?.moved)
-      window.setTimeout(() => {
-        touch.current = null;
-      }, 0);
-  }
   return (
     <motion.nav
+      ref={ref}
       className="neural-navigation"
       aria-label="Explore a Resets"
       initial={{ opacity: 0 }}
@@ -50,7 +31,6 @@ export function NeuralNavigation({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.3 }}
     >
-     
       <svg
         className="neural-home-links"
         viewBox="0 0 1000 1000"
@@ -106,11 +86,14 @@ export function NeuralNavigation({
             key={node.id}
             layoutId={node.id}
             type="button"
+            data-neural-node={node.id}
             data-scene-navigation
             data-corner={node.corner}
             className="neural-node"
+            onLayoutAnimationComplete={notifySceneLayout}
             style={{ '--node-accent': node.accentColor } as React.CSSProperties}
-            onPointerEnter={() => {
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'touch') return;
               sound.playHover();
               onHover(node.id);
             }}
@@ -137,23 +120,7 @@ export function NeuralNavigation({
           </motion.button>
         );
       })}
-      <button
-        className="neural-logo-touch"
-        type="button"
-        aria-label={
-          device.permission === 'prompt'
-            ? 'Ativar movimento da logo'
-            : 'Interagir com a logo 3D'
-        }
-        onPointerDown={start}
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={end}
-        onClick={() => {
-          if (!touch.current?.moved) void device.requestPermission();
-          touch.current = null;
-        }}
-      />
+      <LogoTouchControl pointer={pointer} device={device} />
       <p className="neural-touch-hint">
         {device.permission === 'prompt'
           ? 'Toque na logo para ativar o movimento'

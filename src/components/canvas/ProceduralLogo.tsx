@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { StudioTheme } from '../../hooks/useTheme';
@@ -9,6 +9,7 @@ interface ProceduralLogoProps {
   theme: StudioTheme;
   hovered: boolean;
   accentColor: string | null;
+  quality: RefObject<number>;
 }
 
 interface OrbitSatellite {
@@ -147,17 +148,33 @@ export function ProceduralLogo({
   theme,
   hovered,
   accentColor,
+  quality,
 }: ProceduralLogoProps) {
   const shieldMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const letterMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const orbitGroupRef = useRef<THREE.Group>(null);
+  const ringRefs = useRef<Array<THREE.Mesh | null>>([]);
   const satRefs = useRef<Array<THREE.Mesh | null>>([]);
   const targetEmissive = useMemo(() => {
     const blue = new THREE.Color('#3D4E9E');
-    if (accentColor) blue.lerp(new THREE.Color(accentColor), 0.12);
+    if (accentColor) blue.lerp(new THREE.Color(accentColor), 0.72);
     return blue;
   }, [accentColor]);
 
+  const targetShield = useMemo(
+    () =>
+      new THREE.Color(
+        accentColor ?? (theme === 'dark' ? '#1A225C' : '#151A4A'),
+      ).multiplyScalar(accentColor ? 0.68 : 1),
+    [accentColor, theme],
+  );
+  const targetOrbit = useMemo(
+    () =>
+      new THREE.Color(
+        accentColor ?? (theme === 'dark' ? '#93B4FF' : '#3D4E9E'),
+      ),
+    [accentColor, theme],
+  );
   const { shieldGeo, letterGeo } = useMemo(
     () => createOfficialResetsGeometries(),
     [],
@@ -190,9 +207,24 @@ export function ProceduralLogo({
       orbitGroupRef.current.rotation.y = t * 0.05;
     }
 
+    const colorEase = 1 - Math.exp(-5.5 * dt);
+    ringRefs.current.forEach((mesh, index) => {
+      if (!mesh) return;
+      mesh.visible = quality.current < 2 || index < 2;
+      (mesh.material as THREE.MeshBasicMaterial).color.lerp(
+        targetOrbit,
+        colorEase,
+      );
+    });
     SATELLITES.forEach((sat, index) => {
       const mesh = satRefs.current[index];
       if (!mesh) return;
+      mesh.visible = quality.current < 2 || index < 2;
+      (mesh.material as THREE.MeshStandardMaterial).emissive.lerp(
+        targetOrbit,
+        colorEase,
+      );
+      if (!mesh.visible) return;
       const angle = t * sat.speed * (hovered ? 1.45 : 1) + sat.phase;
       tmpPos.set(Math.cos(angle) * sat.radius, Math.sin(angle) * sat.radius, 0);
       tmpPos.applyQuaternion(satQuats[index]);
@@ -200,6 +232,7 @@ export function ProceduralLogo({
     });
 
     if (shieldMatRef.current) {
+      shieldMatRef.current.color.lerp(targetShield, colorEase);
       shieldMatRef.current.emissive.lerp(
         targetEmissive,
         1 - Math.exp(-5.5 * dt),
@@ -266,7 +299,13 @@ export function ProceduralLogo({
       {/* Órbitas finas semitransparentes + 4 esferas luminosas */}
       <group ref={orbitGroupRef}>
         {ORBIT_RINGS.map((ring, idx) => (
-          <mesh key={idx} rotation={ring.rotation}>
+          <mesh
+            key={idx}
+            rotation={ring.rotation}
+            ref={(mesh) => {
+              ringRefs.current[idx] = mesh;
+            }}
+          >
             <torusGeometry args={[ring.radius, ring.tube, 10, 128]} />
             <meshBasicMaterial
               color={isDark ? '#93B4FF' : '#3D4E9E'}

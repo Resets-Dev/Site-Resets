@@ -1,18 +1,12 @@
 import { companySocialLinks, founderInstagram } from '../config/site';
 
 export type NeuralNodeId =
-  | 'sistemas-web'
-  | 'apps-mobile'
-  | 'como-trabalhamos'
-  | 'sobre-cases';
+  'sistemas-web' | 'apps-mobile' | 'como-trabalhamos' | 'sobre-cases';
 
 export type PanelId = NeuralNodeId | 'contato' | null;
 
 export type NodeCorner =
-  | 'top-left'
-  | 'top-right'
-  | 'bottom-left'
-  | 'bottom-right';
+  'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export interface NeuralNodeConfig {
   id: NeuralNodeId;
@@ -53,11 +47,6 @@ export interface ServiceItem {
   description: string;
   deliverables: string[];
   projectChip: string;
-}
-
-export interface AboutMetric {
-  value: string;
-  label: string;
 }
 
 export interface FounderProfile {
@@ -135,12 +124,12 @@ export const siteContent = {
       label: 'SISTEMAS & WEB',
       shortTag: 'Sistemas e sites personalizados',
       corner: 'top-left',
-      accentColor: '#60A5FA',
+      accentColor: '#EAC44F',
       tiltTarget: [-0.26, -0.34],
       originAnchor: [-0.84, 0.84, 0.08],
       panelTitle: 'Sistemas & Web',
       panelSubtitle:
-        'Plataformas SaaS, sistemas administrativos, portais e sites de alta performance.',
+        'Desenvolvemos sistemas e sites personalizados para organizar sua operação, facilitar processos e fortalecer sua presença digital.',
       projectChip: 'Sistema Web Sob Medida',
     },
     {
@@ -149,12 +138,12 @@ export const siteContent = {
       label: 'PROJETOS MOBILE',
       shortTag: 'Aplicativos e produtos digitais',
       corner: 'top-right',
-      accentColor: '#38BDF8',
+      accentColor: '#EF5350',
       tiltTarget: [-0.26, 0.34],
       originAnchor: [0.84, 0.82, 0.08],
       panelTitle: 'Projetos Mobile',
       panelSubtitle:
-        'Experiências fluidas em Kotlin, Jetpack Compose e arquiteturas conectadas em tempo real.',
+        'Criamos aplicativos que aproximam empresas, equipes e clientes, com experiências pensadas para o uso no dia a dia.',
       projectChip: 'Aplicativo Mobile',
     },
     {
@@ -163,12 +152,12 @@ export const siteContent = {
       label: 'COMO TRABALHAMOS',
       shortTag: 'Da ideia à entrega',
       corner: 'bottom-left',
-      accentColor: '#818CF8',
+      accentColor: '#4285F4',
       tiltTarget: [0.26, -0.34],
       originAnchor: [-1.06, -1.04, 0.08],
       panelTitle: 'Como trabalhamos',
       panelSubtitle:
-        'Conheça as etapas que transformam as necessidades do seu negócio em soluções digitais.',
+        'Da primeira conversa à entrega, você acompanha cada etapa do desenvolvimento do seu projeto.',
       projectChip: 'Automação & IA',
     },
     {
@@ -177,12 +166,12 @@ export const siteContent = {
       label: 'SOBRE NÓS',
       shortTag: 'Conheça nossa equipe',
       corner: 'bottom-right',
-      accentColor: '#E5B84B',
+      accentColor: '#35C98A',
       tiltTarget: [0.26, 0.34],
       originAnchor: [0.84, -0.82, 0.08],
       panelTitle: 'Sobre nós',
       panelSubtitle:
-        'Engenharia da Computação aplicada, projetos e os fundadores.',
+        'Somos uma equipe de tecnologia que desenvolve soluções digitais sob medida para necessidades reais de empresas.',
       projectChip: 'Solicitar Demo de Sistema',
     },
   ] as NeuralNodeConfig[],
@@ -191,12 +180,19 @@ export const siteContent = {
     {
       id: 'gci-juridico',
       code: 'SYS.01',
-      category: 'SaaS Multi-Tenant · Jurídico',
+      category: 'Sistema de gestão jurídica',
       name: 'GCI Jurídico',
       tagline: 'Plataforma completa para gestão de escritórios de advocacia.',
       problemSolved:
-        'Elimina controles fragmentados em planilhas ao centralizar clientes, processos, prazos, fluxo Kanban, honorários, CRM e geração automática de documentos (.docx) com integrações DataJud (CNJ) e DJEN.',
-      stack: ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'RLS'],
+        'Centraliza clientes, processos, prazos, honorários e documentos em um só sistema. Inclui Kanban, CRM, geração automática de arquivos .docx e integrações com DataJud (CNJ) e DJEN.',
+      stack: [
+        'React',
+        'TypeScript',
+        'Node.js',
+        'PostgreSQL',
+        'RLS',
+        'Multi-tenant',
+      ],
       accentColor: '#E5B84B',
       previewLabel: 'GCI // WORKSPACE',
       previewMeta: 'KANBAN · CNJ · DJEN · CRM',
@@ -205,11 +201,12 @@ export const siteContent = {
     {
       id: 'gci-consulta',
       code: 'SYS.02',
-      category: 'Mobile Nativo · Android',
+      category: 'Aplicativo Android',
       name: 'GCI Consulta',
-      tagline: 'Portal mobile para clientes acompanharem processos em tempo real.',
+      tagline:
+        'Portal mobile para clientes acompanharem processos em tempo real.',
       problemSolved:
-        'Reduz o volume de cobranças manuais no escritório oferecendo linha do tempo simplificada de andamentos, agenda de audiências, envio seguro de documentos e canal direto pelo WhatsApp.',
+        'Permite acompanhar o andamento de processos e audiências, enviar documentos com segurança e falar com o escritório pelo WhatsApp, reduzindo a necessidade de contatos manuais.',
       stack: ['Kotlin', 'Jetpack Compose', 'Material 3', 'MVVM', 'REST API'],
       accentColor: '#38BDF8',
       previewLabel: 'GCI // MOBILE',
@@ -218,11 +215,12 @@ export const siteContent = {
     {
       id: 'dw-engenharia',
       code: 'SYS.03',
-      category: 'Presença Digital · Corporativo',
+      category: 'Site institucional',
       name: 'DW Engenharia',
-      tagline: 'Posicionamento institucional de alto padrão para engenharia.',
+      tagline:
+        'Site institucional para apresentar serviços e projetos de engenharia.',
       problemSolved:
-        'Traduz autoridade técnica e portfólio corporativo em uma plataforma web veloz, responsiva e orientada à conversão comercial com SEO estruturado.',
+        'Apresenta os serviços e o portfólio da empresa em um site rápido, adaptado a celulares e preparado para facilitar o contato e a busca online.',
       stack: ['React', 'TypeScript', 'UI Responsiva', 'SEO Técnico'],
       accentColor: '#34D399',
       previewLabel: 'DW // DIGITAL',
@@ -316,25 +314,19 @@ export const siteContent = {
 
   about: {
     eyebrow: 'MANIFESTO // RESETS DEV',
-    headline: 'Transformamos desafios tecnológicos em soluções inteligentes.',
+    headline: 'Tecnologia feita para o seu negócio.',
     manifesto: [
-      'A Resets Dev nasce da Engenharia da Computação aplicada a problemas reais. Não entregamos software genérico nem interfaces descartáveis: desenhamos sistemas, aplicativos, automações e infraestruturas feitos para acompanhar o crescimento da sua operação.',
-      'Combinamos precisão técnica, estética minimalista e atendimento direto com os fundadores — da primeira conversa estratégica à operação diária em produção.',
+      'Desenvolvemos sistemas, aplicativos, automações e infraestrutura para ajudar empresas a organizar o trabalho e crescer com tecnologia.',
+      'Nossa equipe combina engenharia, design e atendimento direto dos fundadores, desde o planejamento até o uso diário da solução.',
     ],
-    metrics: [
-      { value: '100%', label: 'Projetos sob medida' },
-      { value: 'Full', label: 'Stack · Web, Mobile & IA' },
-      { value: 'Web', label: 'Soluções digitais responsivas' },
-      { value: 'AM/BR', label: 'Sede em Manaus · Remoto' },
-    ] as AboutMetric[],
     differentials: [
       {
-        title: 'Engenharia sem atalhos',
-        text: 'Código limpo, tipagem estrita, testes automatizados e banco de dados modelado para escalar.',
+        title: 'Base técnica sólida',
+        text: 'Construímos soluções preparadas para evoluir, com código organizado, testes e bancos de dados bem estruturados.',
       },
       {
         title: 'Design com propósito',
-        text: 'Interfaces silenciosas, rápidas e intuitivas que valorizam sua marca e reduzem fricção.',
+        text: 'Interfaces rápidas, intuitivas e alinhadas à sua marca para facilitar o trabalho de quem usa.',
       },
       {
         title: 'Contato direto',

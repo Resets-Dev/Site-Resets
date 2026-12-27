@@ -37,7 +37,7 @@ export function ContactPanel({
 
   const inputStyles = isDark
     ? 'border-white/15 bg-white/[0.04] text-[#F2F2F0] placeholder:text-white/35 focus:border-white/50'
-    : 'border-black/15 bg-black/[0.03] text-[#0A0A0A] placeholder:text-black/40 focus:border-black/50';
+    : 'border-[#D4DCE8] bg-[#FAFBFD] text-[#172033] placeholder:text-[#536176] focus:border-[#171A4A]';
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -69,7 +69,7 @@ export function ContactPanel({
         {error && (
           <div
             role="alert"
-            className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400"
+            className={`rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs ${isDark ? 'text-red-400' : 'text-red-700'}`}
           >
             {error}
           </div>
@@ -78,7 +78,7 @@ export function ContactPanel({
         {sent && (
           <div
             role="status"
-            className="flex items-start gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-400"
+            className={`flex items-start gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}
           >
             <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
             <span>
@@ -92,7 +92,7 @@ export function ContactPanel({
           <label
             htmlFor="contact-name"
             className={`mb-1.5 block font-mono text-[10px] tracking-[0.18em] uppercase ${
-              isDark ? 'text-white/55' : 'text-black/55'
+              isDark ? 'text-white/55' : 'text-[#536176]'
             }`}
           >
             Seu nome *
@@ -111,7 +111,7 @@ export function ContactPanel({
         <div>
           <span
             className={`mb-2 block font-mono text-[10px] tracking-[0.18em] uppercase ${
-              isDark ? 'text-white/55' : 'text-black/55'
+              isDark ? 'text-white/55' : 'text-[#536176]'
             }`}
           >
             Tipo de projeto
@@ -133,7 +133,7 @@ export function ContactPanel({
                     selected
                       ? isDark
                         ? 'border-white bg-[#F2F2F0] text-[#0A0A0A]'
-                        : 'border-black bg-[#0A0A0A] text-[#F2F2F0]'
+                        : 'border-[#171A4A] bg-[#171A4A] text-[#FAFBFD]'
                       : isDark
                         ? 'border-white/15 bg-white/[0.03] text-white/70 hover:border-white/35 hover:text-white'
                         : 'border-black/15 bg-black/[0.03] text-black/70 hover:border-black/35 hover:text-black'
@@ -150,7 +150,7 @@ export function ContactPanel({
           <label
             htmlFor="contact-message"
             className={`mb-1.5 block font-mono text-[10px] tracking-[0.18em] uppercase ${
-              isDark ? 'text-white/55' : 'text-black/55'
+              isDark ? 'text-white/55' : 'text-[#536176]'
             }`}
           >
             Mensagem / Desafio *
@@ -171,7 +171,7 @@ export function ContactPanel({
           className={`mt-1 inline-flex items-center justify-center gap-2 rounded-full border px-5 py-3 font-mono text-[11px] font-semibold tracking-[0.15em] uppercase transition-all ${
             isDark
               ? 'border-white bg-[#F2F2F0] text-[#0A0A0A] hover:bg-white'
-              : 'border-black bg-[#0A0A0A] text-[#F2F2F0] hover:bg-black/85'
+              : 'border-[#171A4A] bg-[#171A4A] text-[#FAFBFD] hover:bg-black/85'
           }`}
         >
           <span>ENVIAR BRIEFING VIA WHATSAPP</span>

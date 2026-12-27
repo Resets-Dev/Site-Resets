@@ -1,116 +1,73 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+﻿import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
-  Color,
-  type Group,
+  DataTexture,
+  LinearFilter,
   Mesh,
-  MeshDepthMaterial,
-  OrthographicCamera,
-  PlaneGeometry,
-  Scene,
-  ShaderMaterial,
-  UniformsUtils,
-  WebGLRenderTarget,
+  RGBAFormat,
+  Vector3,
+  type Group,
 } from 'three';
-import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js';
-import { VerticalBlurShader } from 'three/addons/shaders/VerticalBlurShader.js';
 
-export function StudioShadow({ dark, dragging, cadence }: {
+/** Soft projected studio shadow. One reusable texture and one draw; no
+ * additional scene renders or blur passes. */
+export function StudioShadow({
+  dark,
+  logoRef,
+  hidden,
+}: {
   dark: boolean;
-  dragging: boolean;
-  cadence: RefObject<number>;
+  logoRef: RefObject<Group | null>;
+  hidden: boolean;
 }) {
-  const group = useRef<Group>(null);
-  const shadowCamera = useRef<OrthographicCamera>(null);
-  const previous = useRef(-Infinity);
-  const tint = useMemo(() => new Color(), []);
-  tint.set(dark ? '#020410' : '#1E293B');
-
-  const resources = useMemo(() => {
-    const shadow = new WebGLRenderTarget(512, 512);
-    const scratch = new WebGLRenderTarget(512, 512, { depthBuffer: false });
-    const plane = new PlaneGeometry(9, 9).rotateX(Math.PI / 2);
-    const horizontal = new ShaderMaterial({
-      ...HorizontalBlurShader,
-      uniforms: UniformsUtils.clone(HorizontalBlurShader.uniforms),
-      depthTest: false,
-    });
-    const vertical = new ShaderMaterial({
-      ...VerticalBlurShader,
-      uniforms: UniformsUtils.clone(VerticalBlurShader.uniforms),
-      depthTest: false,
-    });
-    const depth = new MeshDepthMaterial({ depthTest: false, depthWrite: false });
-    depth.onBeforeCompile = (shader) => {
-      shader.uniforms.shadowTint = { value: tint };
-      shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', 'uniform vec3 shadowTint;\nvoid main() {')
-        .replace(
-          'vec4( vec3( 1.0 - fragCoordZ ), opacity );',
-          'vec4( shadowTint * fragCoordZ * 2.0, 1.0 - fragCoordZ );',
+  const mesh = useRef<Mesh>(null);
+  const position = useMemo(() => new Vector3(), []);
+  const scale = useMemo(() => new Vector3(), []);
+  const texture = useMemo(() => {
+    const size = 64;
+    const pixels = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const radius = Math.hypot(
+          ((x + 0.5) / size) * 2 - 1,
+          ((y + 0.5) / size) * 2 - 1,
         );
-    };
-    const blurMesh = new Mesh(plane, horizontal);
-    const blurScene = new Scene();
-    blurScene.add(blurMesh);
-    return { shadow, scratch, plane, horizontal, vertical, depth, blurMesh, blurScene };
-  }, [tint]);
-
-  useEffect(() => () => {
-    const { shadow, scratch, plane, horizontal, vertical, depth } = resources;
-    shadow.dispose();
-    scratch.dispose();
-    plane.dispose();
-    horizontal.dispose();
-    vertical.dispose();
-    depth.dispose();
-  }, [resources]);
-
-  useFrame(({ clock, gl, scene }) => {
-    const camera = shadowCamera.current;
-    if (!camera || !group.current) return;
-    const now = clock.elapsedTime;
-    if (!dragging && now - previous.current < cadence.current - 0.001) return;
-    previous.current = now;
-
-    const { shadow, scratch, horizontal, vertical, depth, blurMesh, blurScene } = resources;
-    const target = gl.getRenderTarget();
-    const background = scene.background;
-    const override = scene.overrideMaterial;
-    group.current.visible = false;
-    scene.background = null;
-    scene.overrideMaterial = depth;
-
-    try {
-      gl.setRenderTarget(shadow);
-      gl.render(scene, camera);
-      for (let pass = 0; pass < 2; pass++) {
-        const radius = (pass === 0 ? 2.6 : 2.6 * 0.4) / 256;
-        blurMesh.material = horizontal;
-        horizontal.uniforms.tDiffuse.value = shadow.texture;
-        horizontal.uniforms.h.value = radius;
-        gl.setRenderTarget(scratch);
-        gl.render(blurScene, camera);
-        blurMesh.material = vertical;
-        vertical.uniforms.tDiffuse.value = scratch.texture;
-        vertical.uniforms.v.value = radius;
-        gl.setRenderTarget(shadow);
-        gl.render(blurScene, camera);
+        const i = (y * size + x) * 4;
+        pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
+        pixels[i + 3] = Math.round(
+          255 * Math.max(0, Math.exp(-4.8 * radius * radius) - 0.008),
+        );
       }
-    } finally {
-      gl.setRenderTarget(target);
-      group.current.visible = true;
-      scene.overrideMaterial = override;
-      scene.background = background;
     }
+    const map = new DataTexture(pixels, size, size, RGBAFormat);
+    map.minFilter = map.magFilter = LinearFilter;
+    map.needsUpdate = true;
+    return map;
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  useFrame(() => {
+    if (!mesh.current || !logoRef.current || hidden) return;
+    logoRef.current.getWorldPosition(position);
+    logoRef.current.getWorldScale(scale);
+    mesh.current.position.set(position.x, -1.95, position.z);
+    mesh.current.scale.setScalar(Math.max(0.35, scale.x));
   });
-
   return (
-    <group ref={group} position={[0, -1.95, 0]} rotation-x={Math.PI / 2}>
-      <mesh geometry={resources.plane} scale={[1, -1, 1]} rotation-x={-Math.PI / 2}>
-        <meshBasicMaterial transparent map={resources.shadow.texture} opacity={dark ? 0.35 : 0.22} depthWrite={false} />
-      </mesh>
-      <orthographicCamera ref={shadowCamera} args={[-4.5, 4.5, 4.5, -4.5, 0, 4.5]} />
-    </group>
+    <mesh
+      ref={mesh}
+      visible={!hidden}
+      rotation-x={-Math.PI / 2}
+      renderOrder={-1}
+    >
+      <planeGeometry args={[5.2, 3.8]} />
+      <meshBasicMaterial
+        color={dark ? '#020410' : '#64748b'}
+        map={texture}
+        transparent
+        opacity={dark ? 0.3 : 0.18}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
   );
 }

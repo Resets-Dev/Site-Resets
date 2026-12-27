@@ -3,8 +3,10 @@ import {
   useCallback,
   useLayoutEffect,
   useRef,
+  useState,
   type RefObject,
 } from 'react';
+import { ArrowLeft, Maximize2, Minimize2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { Flip } from 'gsap/Flip';
@@ -22,6 +24,7 @@ export default function ShowcaseWindow({
   origin: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const curtain = useRef<HTMLDivElement>(null);
@@ -145,7 +148,10 @@ export default function ShowcaseWindow({
         aria-hidden="true"
         onClick={close}
       />
-      <div ref={frame} className="showcase-window">
+      <div
+        ref={frame}
+        className={`showcase-window ${expanded ? 'is-maximized' : ''}`}
+      >
         <img
           ref={emblem}
           className="showcase-window__emblem"
@@ -183,10 +189,26 @@ export default function ShowcaseWindow({
               onClick={close}
               aria-label="Fechar demonstração"
             >
-              ×
+              <ArrowLeft size={17} /> <span>Voltar ao módulo</span>
             </button>
-            <span>{product.name}</span>
-            <span className="showcase-window__demo">Demonstração</span>
+            <span className="showcase-window__title">
+              {product.name}
+              <small>Demonstração</small>
+            </span>
+            <button
+              type="button"
+              className="showcase-window__maximize"
+              aria-label={
+                expanded ? 'Restaurar demonstração' : 'Expandir demonstração'
+              }
+              aria-pressed={expanded}
+              onClick={() => {
+                animation.current?.progress(1);
+                setExpanded((value) => !value);
+              }}
+            >
+              {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
           </div>
           <Suspense
             fallback={

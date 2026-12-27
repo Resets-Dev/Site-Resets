@@ -3,6 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/studio.css';
+import './styles/neural-refinement.css';
 
 const currentUrl = new URL(window.location.href);
 if (currentUrl.searchParams.has('debug', 'performance')) {

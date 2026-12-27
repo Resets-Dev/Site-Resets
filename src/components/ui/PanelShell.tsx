@@ -1,5 +1,9 @@
 ﻿import { useEffect, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import type { PointerCoords } from '../../hooks/usePointerTracker';
+import type { useDeviceMotion } from '../../hooks/useDeviceMotion';
+import { notifySceneLayout } from '../canvas/useSceneLayout';
+import { LogoTouchControl } from './LogoTouchControl';
 import { ArrowLeft } from 'lucide-react';
 import { siteContent, type PanelId } from '../../data/content';
 import type { SoundFx } from '../../hooks/useSoundFx';
@@ -12,7 +16,10 @@ export function PanelShell({
   title,
   subtitle,
   sound,
+  pointer,
+  device,
   onClose,
+  onExitComplete,
   children,
 }: {
   open: boolean;
@@ -22,7 +29,10 @@ export function PanelShell({
   subtitle: string;
   theme: StudioTheme;
   sound: SoundFx;
+  pointer: React.RefObject<PointerCoords>;
+  device: ReturnType<typeof useDeviceMotion>;
   onClose: () => void;
+  onExitComplete?: () => void;
   children: ReactNode;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -41,7 +51,7 @@ export function PanelShell({
     return () => window.removeEventListener('keydown', escape);
   }, [open, panelId, sound.playClick]);
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={onExitComplete}>
       {open && (
         <motion.section
           className="neural-panel-shell"
@@ -60,28 +70,32 @@ export function PanelShell({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.24 }}
         >
+          <LogoTouchControl pointer={pointer} device={device} desktop />
+          <div className="neural-panel-toolbar">
+            <button
+              ref={closeRef}
+              type="button"
+              className="neural-back"
+              onClick={() => {
+                sound.playClick();
+                onClose();
+              }}
+            >
+              <ArrowLeft size={18} /> Voltar ao início
+            </button>
+          </div>
           <motion.div
             key={`heading-${panelId}`}
             layoutId={
               panelId === 'contato' ? undefined : (panelId ?? undefined)
             }
             className="neural-panel-heading"
+            onLayoutAnimationComplete={notifySceneLayout}
             transition={{
               layout: { type: 'spring', stiffness: 220, damping: 31 },
             }}
           >
-            <button
-              ref={closeRef}
-              type="button"
-              className="neural-back"
-              aria-label="Voltar à cena central"
-              onClick={() => {
-                sound.playClick();
-                onClose();
-              }}
-            >
-              <ArrowLeft size={18} /> Voltar
-            </button>
+            <LogoTouchControl pointer={pointer} device={device} panel />
             <div className="neural-panel-title">
               <span className="neural-eyebrow">
                 {index && `${index} / `} RESETS DEV // NEURAL

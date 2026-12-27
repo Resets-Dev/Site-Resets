@@ -2,10 +2,10 @@ import { useEffect, type RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
 
 const profiles = [
-  { scale: 1, fps: 60, shadowFps: 30 },
-  { scale: 0.85, fps: 60, shadowFps: 30 },
-  { scale: 0.72, fps: 45, shadowFps: 20 },
-  { scale: 0.65, fps: 30, shadowFps: 15 },
+  { dpr: 2, fps: 60 },
+  { dpr: 1.65, fps: 60 },
+  { dpr: 1.25, fps: 45 },
+  { dpr: 1, fps: 30 },
 ] as const;
 const compatibility = profiles.length - 1;
 
@@ -25,12 +25,18 @@ export function SceneLoop({
   onUnavailable,
   onRestored,
   onDpr,
-  shadowCadence,
+  quality,
+  measureLayout,
+  panelOpen,
+  reducedMotion,
 }: {
   onUnavailable: (lost: boolean) => void;
   onRestored: () => void;
   onDpr: (ratio: number) => void;
-  shadowCadence: RefObject<number>;
+  quality: RefObject<number>;
+  measureLayout: () => void;
+  panelOpen: RefObject<boolean>;
+  reducedMotion: RefObject<boolean>;
 }) {
   const store = useThree((state) => state.get);
   const advance = useThree((state) => state.advance);
@@ -41,7 +47,21 @@ export function SceneLoop({
     const context = renderer.getContext();
     let lost = context.isContextLost();
     let modalOpen = Boolean(document.querySelector('dialog[open]'));
-    let profile = !lost && usesSoftwareRendering(context) ? compatibility : 0;
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    const memory = (navigator as Navigator & { deviceMemory?: number })
+      .deviceMemory;
+    const modest =
+      coarse &&
+      ((memory !== undefined && memory <= 4) ||
+        navigator.hardwareConcurrency <= 4);
+    let profile =
+      !lost && usesSoftwareRendering(context)
+        ? compatibility
+        : modest
+          ? 2
+          : coarse
+            ? 1
+            : 0;
     let frame = 0;
     let fallbackTimer = 0;
     let previous = 0;
@@ -62,15 +82,13 @@ export function SceneLoop({
 
     function resize() {
       nativeDpr = window.devicePixelRatio || 1;
-      const { scale, shadowFps } = profiles[profile];
-      shadowCadence.current = 1 / shadowFps;
+      const { dpr } = profiles[profile];
+      quality.current = profile;
       const { size } = store();
       const limit =
         renderer.capabilities.maxTextureSize /
         Math.max(1, size.width, size.height);
-      onDpr(
-        Math.min(nativeDpr, limit, Math.max(1, Math.min(2, nativeDpr) * scale)),
-      );
+      onDpr(Math.min(nativeDpr, limit, dpr));
     }
 
     function adapt(now: number, interval: number) {
@@ -124,7 +142,10 @@ export function SceneLoop({
         return;
       }
 
-      const fps = profiles[profile].fps;
+      const fps = Math.min(
+        profiles[profile].fps,
+        reducedMotion.current ? 20 : panelOpen.current ? 45 : 60,
+      );
       const period = 1000 / fps;
       if (nextDraw && now < nextDraw - 1) return;
       nextDraw = nextDraw ? Math.max(now + 1, nextDraw + period) : now + period;
@@ -133,6 +154,7 @@ export function SceneLoop({
       elapsed += interval ? Math.min(interval / 1000, 0.12) : 1 / 60;
       lastDraw = now;
       const started = performance.now();
+      measureLayout();
       advance(elapsed, false);
       const finished = performance.now();
       const duration = finished - started;
@@ -182,7 +204,7 @@ export function SceneLoop({
       lost = true;
       sync();
       window.clearTimeout(fallbackTimer);
-      fallbackTimer = window.setTimeout(() => onUnavailable(true), 4000);
+      fallbackTimer = window.setTimeout(() => onUnavailable(true), 850);
     }
 
     function restore() {
@@ -240,7 +262,10 @@ export function SceneLoop({
     onRestored,
     onDpr,
     renderer,
-    shadowCadence,
+    quality,
+    measureLayout,
+    panelOpen,
+    reducedMotion,
     store,
   ]);
 

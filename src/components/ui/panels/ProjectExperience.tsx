@@ -127,6 +127,14 @@ export function ProjectExperience({
                 {isMobile && (
                   <span className="project-status">Prévia conceitual</span>
                 )}
+                <span className="project-launch-label">
+                  {isMobile
+                    ? 'Navegar pelo aplicativo'
+                    : product === dw
+                      ? 'Conhecer o projeto'
+                      : 'Experimentar sistema'}{' '}
+                  <ArrowUpRight size={15} />
+                </span>
               </button>
               <div className="project-description">
                 <p>{system.tagline}</p>
@@ -138,6 +146,7 @@ export function ProjectExperience({
                 >
                   <summary>Sobre o projeto</summary>
                   <p>{system.problemSolved}</p>
+                  <p className="project-stack">{system.stack.join(' · ')}</p>
                 </details>
                 <div className="project-actions">
                   {system.url && (

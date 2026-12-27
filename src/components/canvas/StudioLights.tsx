@@ -62,10 +62,10 @@ export function StudioLights({
       const desiredIntensity =
         theme === 'dark'
           ? logoHovered || accentColor
-            ? 12
-            : 9
+            ? 10
+            : 8
           : logoHovered || accentColor
-            ? 7.5
+            ? 6.5
             : 5.5;
       accentLightRef.current.intensity = THREE.MathUtils.lerp(
         accentLightRef.current.intensity,
@@ -132,7 +132,7 @@ const StudioEnvironment = memo(function StudioEnvironment({
   const scene = useThree((state) => state.scene);
   const studio = useMemo(() => new THREE.Scene(), []);
   const target = useMemo(
-    () => new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }),
+    () => new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType }),
     [],
   );
   const camera = useMemo(

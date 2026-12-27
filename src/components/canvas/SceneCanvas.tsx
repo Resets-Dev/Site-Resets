@@ -23,6 +23,7 @@ import { SceneLoop } from './SceneLoop';
 import { sceneEvents } from './sceneEvents';
 import { StudioShadow } from './StudioShadow';
 import { StudioLights } from './StudioLights';
+import { useSceneLayout } from './useSceneLayout';
 
 type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 
@@ -69,13 +70,16 @@ function CameraRig({
     }
 
     idleTimer.current += dt;
-    if (idleTimer.current > 2.2) {
+    if (panelOpen || idleTimer.current > 2.2) {
       targetVec.current.set(0, 0, panelOpen ? 6.3 : DEFAULT_CAMERA_POS.z);
-      camera.position.lerp(targetVec.current, 1 - Math.exp(-1.8 * dt));
+      camera.position.lerp(
+        targetVec.current,
+        1 - Math.exp(-(panelOpen ? 7 : 1.8) * dt),
+      );
       if (controlsRef.current) {
         controlsRef.current.target.lerp(
           originVec.current,
-          1 - Math.exp(-2.4 * dt),
+          1 - Math.exp(-(panelOpen ? 7 : 2.4) * dt),
         );
         camera.lookAt(controlsRef.current.target);
       }
@@ -101,9 +105,48 @@ class CanvasBoundary extends Component<{
 }
 
 function StaticScene({ panelOpen, onSceneReady }: SceneCanvasProps) {
+  const element = useRef<HTMLDivElement>(null);
+  const { layout, measure } = useSceneLayout(panelOpen, null);
   useEffect(onSceneReady, [onSceneReady]);
+  useEffect(() => {
+    let frame = 0;
+    let end = performance.now() + 850;
+    function update() {
+      measure();
+      const anchor = layout.current.logo;
+      if (element.current && anchor) {
+        const style = element.current.style;
+        style.left = `${anchor.left + anchor.width / 2}px`;
+        style.top = `${anchor.top + anchor.height / 2}px`;
+        style.width = `${Math.min(anchor.width, anchor.height) * 0.78}px`;
+      } else if (element.current) {
+        element.current.removeAttribute('style');
+      }
+      if (performance.now() < end) frame = requestAnimationFrame(update);
+      else frame = 0;
+    }
+    function invalidate() {
+      end = performance.now() + 850;
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    invalidate();
+    const observer = new ResizeObserver(invalidate);
+    const app = document.querySelector('.neural-app');
+    if (app) observer.observe(app);
+    window.addEventListener('resize', invalidate);
+    window.addEventListener('scroll', invalidate, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('resize', invalidate);
+      window.removeEventListener('scroll', invalidate);
+    };
+  }, [panelOpen, layout, measure]);
   return (
-    <div className={`neural-static-logo ${panelOpen ? 'is-expanded' : ''}`}>
+    <div
+      ref={element}
+      className={`neural-static-logo ${panelOpen ? 'is-expanded' : ''}`}
+    >
       <img src={logo} alt="" />
     </div>
   );
@@ -143,11 +186,19 @@ function WebGLScene({
     query.addEventListener('change', sync);
     return () => query.removeEventListener('change', sync);
   }, []);
-  const shadowCadence = useRef(1 / 30);
+  const quality = useRef(0);
+  const panelOpenRef = useRef(panelOpen);
+  panelOpenRef.current = panelOpen;
+  const { layout, measure } = useSceneLayout(panelOpen, activeNodeId);
   const [dpr, setDpr] = useState(() =>
-    Math.min(2, window.devicePixelRatio || 1),
+    Math.min(
+      matchMedia('(pointer: coarse)').matches ? 1.4 : 2,
+      window.devicePixelRatio || 1,
+    ),
   );
   const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotionRef = useRef(reducedMotion);
+  reducedMotionRef.current = reducedMotion;
   const [contextRevision, setContextRevision] = useState(0);
   const refreshLighting = useCallback(
     () => setContextRevision((revision) => revision + 1),
@@ -167,7 +218,7 @@ function WebGLScene({
 
   return (
     <div
-      className="fixed inset-0 z-10 h-dvh w-screen touch-none select-none"
+      className={`fixed inset-0 z-10 h-dvh w-screen select-none ${coarsePointer ? 'pointer-events-none' : 'touch-none'}`}
       data-webgl-available={!unavailable ? 'true' : 'false'}
       data-cursor={isDragging ? 'grabbing' : logoHovered ? 'drag' : 'default'}
     >
@@ -180,7 +231,7 @@ function WebGLScene({
         gl={{
           antialias: true,
           alpha: true,
-          powerPreference: 'high-performance',
+          powerPreference: coarsePointer ? 'default' : 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.1,
         }}
@@ -193,7 +244,10 @@ function WebGLScene({
           onUnavailable={setUnavailable}
           onRestored={refreshLighting}
           onDpr={setDpr}
-          shadowCadence={shadowCadence}
+          quality={quality}
+          panelOpen={panelOpenRef}
+          reducedMotion={reducedMotionRef}
+          measureLayout={measure}
         />
         <StudioLights
           key={contextRevision}
@@ -206,6 +260,9 @@ function WebGLScene({
 
         <Logo3D
           logoRef={logoRef}
+          sceneLayout={layout}
+          quality={quality}
+          coarsePointer={coarsePointer}
           reducedMotion={reducedMotion}
           theme={theme}
           panelOpen={panelOpen}
@@ -220,6 +277,9 @@ function WebGLScene({
 
         <NeuralSynapses
           activeNodeId={activeNodeId}
+          sceneLayout={layout}
+          quality={quality}
+          accentColor={accentColor}
           theme={theme}
           reducedMotion={reducedMotion}
           panelOpen={panelOpen}
@@ -246,8 +306,8 @@ function WebGLScene({
         />
         <StudioShadow
           dark={theme === 'dark'}
-          dragging={isDragging}
-          cadence={shadowCadence}
+          logoRef={logoRef}
+          hidden={panelOpen && coarsePointer}
         />
         <CameraRig
           controlsRef={controlsRef}

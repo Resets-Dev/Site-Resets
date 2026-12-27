@@ -8,17 +8,13 @@ import {
   useState,
 } from 'react';
 import { AnimatePresence, LayoutGroup } from 'framer-motion';
+import { mobileSceneQuery } from './components/canvas/useSceneLayout';
 import { AtmosphericBackdrop } from './components/ui/AtmosphericBackdrop';
 import { CustomCursor } from './components/ui/CustomCursor';
 import { HudOverlay } from './components/ui/HudOverlay';
 import { NeuralNavigation } from './components/ui/NeuralNavigation';
 import { PanelShell } from './components/ui/PanelShell';
 import { Preloader } from './components/ui/Preloader';
-import { AboutPanel } from './components/ui/panels/AboutPanel';
-import { ContactPanel } from './components/ui/panels/ContactPanel';
-import { ProcessPanel } from './components/ui/panels/ProcessPanel';
-import { ProjectExperience } from './components/ui/panels/ProjectExperience';
-import { SystemsPanel } from './components/ui/panels/SystemsPanel';
 import {
   siteContent,
   type NeuralNodeId,
@@ -29,6 +25,32 @@ import { usePointerTracker } from './hooks/usePointerTracker';
 import { useDeviceMotion } from './hooks/useDeviceMotion';
 import { useSoundFx } from './hooks/useSoundFx';
 import { useTheme } from './hooks/useTheme';
+
+const AboutPanel = lazy(() =>
+  import('./components/ui/panels/AboutPanel').then((m) => ({
+    default: m.AboutPanel,
+  })),
+);
+const ContactPanel = lazy(() =>
+  import('./components/ui/panels/ContactPanel').then((m) => ({
+    default: m.ContactPanel,
+  })),
+);
+const ProcessPanel = lazy(() =>
+  import('./components/ui/panels/ProcessPanel').then((m) => ({
+    default: m.ProcessPanel,
+  })),
+);
+const ProjectExperience = lazy(() =>
+  import('./components/ui/panels/ProjectExperience').then((m) => ({
+    default: m.ProjectExperience,
+  })),
+);
+const SystemsPanel = lazy(() =>
+  import('./components/ui/panels/SystemsPanel').then((m) => ({
+    default: m.SystemsPanel,
+  })),
+);
 
 const SceneCanvas = lazy(() =>
   import('./components/canvas/SceneCanvas').then((m) => ({
@@ -48,25 +70,42 @@ export function App() {
   const [activePanel, setActivePanel] = useState<PanelId>(null);
   const activePanelRef = useRef<PanelId>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<NeuralNodeId | null>(null);
-  const [systemAccent, setSystemAccent] = useState<string | null>(null);
   const [logoHovered, setLogoHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [contactPreset, setContactPreset] = useState<{
     type?: string;
     message?: string;
   }>({});
-  const device = useDeviceMotion(pointerRef, activePanel === null);
+  const device = useDeviceMotion(pointerRef, true);
   const activeNode = siteContent.neuralNodes.find(
     (node) => node.id === activePanel,
   );
   const accent =
-    systemAccent ??
+    activeNode?.accentColor ??
     siteContent.neuralNodes.find((node) => node.id === hoveredNodeId)
       ?.accentColor ??
-    activeNode?.accentColor ??
     null;
   const origin = useRef<HTMLElement | null>(null);
   const originCorner = useRef<string | undefined>(undefined);
+  const pendingMobileFocus = useRef(false);
+  const mobileLayout = useMemo(() => window.matchMedia(mobileSceneQuery), []);
+  const restoreNavigationFocus = useCallback(() => {
+    if (activePanelRef.current !== null) return;
+    const target = origin.current;
+    if (target?.isConnected) target.focus({ preventScroll: true });
+    else if (originCorner.current)
+      document
+        .querySelector<HTMLElement>(`[data-corner="${originCorner.current}"]`)
+        ?.focus({ preventScroll: true });
+  }, []);
+  const handlePanelExitComplete = useCallback(() => {
+    if (!pendingMobileFocus.current || activePanelRef.current !== null) return;
+    pendingMobileFocus.current = false;
+    if (document.activeElement?.closest('.neural-navigation')) return;
+    restoreNavigationFocus();
+    // Restoring focus after a tap must not select the returned module again.
+    setHoveredNodeId(null);
+  }, [restoreNavigationFocus]);
   const handleSelectPanel = useCallback(
     (next: PanelId) => {
       if (activePanelRef.current === next) return;
@@ -81,22 +120,13 @@ export function App() {
       if (next === 'sistemas-web' || next === 'apps-mobile') sound.playExpand();
       else sound.playPanelToggle(next !== null);
       setActivePanel(next);
+      window.scrollTo({ top: 0, behavior: 'instant' });
       setHoveredNodeId(null);
-      setSystemAccent(null);
-      if (next === null)
-        window.setTimeout(() => {
-          if (activePanelRef.current !== null) return;
-          const target = origin.current;
-          if (target?.isConnected) target.focus({ preventScroll: true });
-          else if (originCorner.current)
-            document
-              .querySelector<HTMLElement>(
-                `[data-corner="${originCorner.current}"]`,
-              )
-              ?.focus({ preventScroll: true });
-        }, 300);
+      pendingMobileFocus.current = next === null && mobileLayout.matches;
+      if (next === null && !pendingMobileFocus.current)
+        window.setTimeout(restoreNavigationFocus, 300);
     },
-    [sound],
+    [sound, restoreNavigationFocus, mobileLayout],
   );
   const openContact = useCallback(() => {
     const current = activePanelRef.current;
@@ -142,19 +172,16 @@ export function App() {
         theme,
         panelOpen: activePanel !== null,
         activeNodeId: activeNode?.id ?? null,
-        accentColor:
-          systemAccent ??
-          siteContent.neuralNodes.find((node) => node.id === hoveredNodeId)
-            ?.accentColor ??
-          null,
+        accentColor: accent,
         hoveredNodeId,
       }),
-      [theme, activePanel, activeNode, systemAccent, hoveredNodeId],
+      [theme, activePanel, activeNode, accent, hoveredNodeId],
     ),
   );
   return (
     <div
       className={`neural-app ${preloaderDone ? 'has-custom-cursor' : ''}`}
+      style={{ '--scene-accent': accent ?? '#6D8FEF' } as React.CSSProperties}
       data-panel-open={activePanel !== null ? '' : undefined}
     >
       <AtmosphericBackdrop theme={theme} accentColor={accent} />
@@ -179,7 +206,10 @@ export function App() {
           sound={sound}
         />
         <LayoutGroup>
-          <AnimatePresence initial={false}>
+          <AnimatePresence
+            initial={false}
+            mode={mobileLayout.matches ? 'popLayout' : 'sync'}
+          >
             {!activePanel && (
               <NeuralNavigation
                 key="home"
@@ -202,47 +232,51 @@ export function App() {
             }
             theme={theme}
             sound={sound}
+            pointer={pointerRef}
+            device={device}
             onClose={() => handleSelectPanel(null)}
+            onExitComplete={handlePanelExitComplete}
           >
-            {(activePanel === 'sistemas-web' ||
-              activePanel === 'apps-mobile') && (
-              <ProjectExperience
-                key={activePanel}
-                isMobile={activePanel === 'apps-mobile'}
-                sound={sound}
-                onRequestQuote={handleRequestQuote}
-                onRequestDemo={handleRequestDemo}
-              />
-            )}
-            {activePanel === 'como-trabalhamos' && (
-              <ProcessPanel sound={sound} onStartProject={openContact} />
-            )}
-            {activePanel === 'sobre-cases' && (
-              <div className="flex flex-col gap-7">
-                <AboutPanel
-                  theme={theme}
+            <Suspense fallback={<p role="status">Preparando módulo…</p>}>
+              {(activePanel === 'sistemas-web' ||
+                activePanel === 'apps-mobile') && (
+                <ProjectExperience
+                  key={activePanel}
+                  isMobile={activePanel === 'apps-mobile'}
                   sound={sound}
-                  onStartProject={openContact}
+                  onRequestQuote={handleRequestQuote}
+                  onRequestDemo={handleRequestDemo}
                 />
-                <section>
-                  <h3 className="neural-eyebrow mb-3">Sistemas e projetos</h3>
-                  <SystemsPanel
+              )}
+              {activePanel === 'como-trabalhamos' && (
+                <ProcessPanel sound={sound} onStartProject={openContact} />
+              )}
+              {activePanel === 'sobre-cases' && (
+                <div className="flex flex-col gap-7">
+                  <AboutPanel
                     theme={theme}
                     sound={sound}
-                    onHoverAccent={setSystemAccent}
-                    onRequestDemo={handleRequestDemo}
+                    onStartProject={openContact}
                   />
-                </section>
-              </div>
-            )}
-            {activePanel === 'contato' && (
-              <ContactPanel
-                theme={theme}
-                sound={sound}
-                presetType={contactPreset.type}
-                presetMessage={contactPreset.message}
-              />
-            )}
+                  <section>
+                    <h3 className="neural-eyebrow mb-3">Sistemas e projetos</h3>
+                    <SystemsPanel
+                      theme={theme}
+                      sound={sound}
+                      onRequestDemo={handleRequestDemo}
+                    />
+                  </section>
+                </div>
+              )}
+              {activePanel === 'contato' && (
+                <ContactPanel
+                  theme={theme}
+                  sound={sound}
+                  presetType={contactPreset.type}
+                  presetMessage={contactPreset.message}
+                />
+              )}
+            </Suspense>
           </PanelShell>
         </LayoutGroup>
       </main>
